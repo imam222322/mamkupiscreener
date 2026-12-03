@@ -107,12 +107,12 @@ tr.hot td{background:color-mix(in srgb,var(--g) 13%,var(--bg))}tr.hot.hdn td{bac
 
 #login{background:#06070a}#login .lg.big{background:#f4f5f8!important;height:42px;width:320px}#login .lgtag{color:#c3c7d0!important;font-size:15px}#login .lgfeat{color:#8d93a0;opacity:1}#login #lgmsg{color:#c3c7d0}
 #login .lgbox{background:rgba(16,18,24,.78);border-color:rgba(255,255,255,.08)}
-#login .lgimg{display:block;width:320px;max-width:80vw;height:auto;margin:0 auto 18px}</style></head><body>
+#login .lgimg{display:block;width:320px;max-width:80vw;height:auto;margin:0 auto 18px}#lgcv{position:absolute;inset:0}.lgglow{opacity:.6}</style></head><body>
 <div id="app"><div id="cw"><div id="top"><span id="sym"></span><span id="tf"></span><span id="hb"></span><button class="tg" id="boi">ОИ</button><button class="tg" id="bmo">Мульти-ОИ</button><button class="tg" id="bmg" title="Shift + G">Сетка</button><button class="tg" id="bmtf" title="Shift + T">Мульти-ТФ</button><button class="tg" id="bden">Плотности</button><button class="tg" id="bdm" title="Shift + K">Карта</button><button class="tg" id="bimp">Импульсы</button><button class="tg" id="blq">Ликвидации</button><span id="px"></span></div><div id="chart"></div><div id="mg" hidden></div><div id="dmv" hidden><div id="dmh"></div><svg id="dmsvg"></svg><div id="dmt"></div></div><div id="ttp" hidden></div><div id="hs" hidden title="Тяните вверх или вниз"></div><div id="oip" hidden></div><div id="pans"><div id="imp" hidden></div><div id="lq" hidden></div></div><div id="tools"><button data-tl="ruler" title="Линейка: держите клавишу и двигайте курсор">↗</button><button data-tl="level" title="Уровень: клик по цене">━</button><button data-tl="ray" title="Горизонтальный луч: клик по цене">⟶</button><button data-tl="alert" title="Алерт: клик по цене">🔔</button><button data-tl="mag" title="Магнит: выкл / слабый / сильный">🧲</button><button data-tl="clr" title="Очистить монету">🗑</button><button data-tl="fs" title="График на весь экран">⛶</button></div></div><div id="sp"></div>
 <div id="side"><div id="bar"><input id="q" placeholder="Поиск монеты" autocomplete="off"><button id="me" hidden title="Аккаунт"></button><button id="gear" title="Настройки">⚙</button></div><div id="vf"><div class="vb on" id="bc"><span class="vl" title="Показать / скрыть монеты">Монеты</span><div class="vp"><span>Объём за 24 часа</span><input id="mvc" type="text" inputmode="decimal"><b>M</b></div><input id="rvc" class="rs" type="range" min="0" max="17" step="1"></div><div class="vb on" id="bs"><span class="vl" title="Показать / скрыть акции">Акции</span><div class="vp s"><span>Объём за 24 часа</span><input id="mvs" type="text" inputmode="decimal"><b>M</b></div><input id="rvs" class="rs s" type="range" min="0" max="17" step="1"></div></div>
 <div id="list"><table><thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div>
 <div id="st">Подключение…</div></div></div>
-<div id="toasts"></div><div id="login" hidden><svg id="lgbg" aria-hidden="true"></svg><div class="lgglow"></div><div class="lgbox"><img class="lgimg" src="logo-white.png" alt="mamkupiscreener" width="320" height="40"><p class="lgtag">Скринер для скальпинга Binance Futures</p>
+<div id="toasts"></div><div id="login" hidden><canvas id="lgcv" aria-hidden="true"></canvas><svg id="lgbg" aria-hidden="true" style="display:none"></svg><div class="lgglow"></div><div class="lgbox"><img class="lgimg" src="logo-white.png" alt="mamkupiscreener" width="320" height="40"><p class="lgtag">Скринер для скальпинга Binance Futures</p>
 <button id="tgbtn" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6 13.5l-5-1.6c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.4 1.4z"/></svg><span>Войти через Telegram</span></button>
 <div id="lgmsg"></div><div class="lgfeat">Импульсы · Плотности · ОИ · Мульти‑ТФ</div><div id="tgw" hidden></div></div></div>
 <div id="cfg" hidden><div class="mw"><nav id="nv"></nav><section id="ct"></section><button id="cx" title="Закрыть">✕</button></div></div>
@@ -663,15 +663,44 @@ function lgBg(){const s=$('lgbg'),W=innerWidth,H=innerHeight,n=Math.ceil(W/14);l
  for(let i=0;i<n;i++){const o=p,c=p+(rnd()-.52)*H*.05,hi=Math.min(o,c)-rnd()*H*.02,lo=Math.max(o,c)+rnd()*H*.02,x=i*14+4,up=c<o;p=Math.max(H*.25,Math.min(H*.9,c));
   g+=`<line x1="${x+3}" y1="${hi}" x2="${x+3}" y2="${lo}" stroke="${up?cfg.col.cu:cfg.col.cdn}"/><rect x="${x}" y="${Math.min(o,c)}" width="6" height="${Math.max(1.5,Math.abs(c-o))}" fill="${up?cfg.col.cu:cfg.col.cdn}"/>`}
  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=`<defs><pattern id="lgp" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="${cfg.col.l}" stroke-width=".6"/></pattern><linearGradient id="lgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cfg.col.bg}" stop-opacity="1"/><stop offset=".45" stop-color="${cfg.col.bg}" stop-opacity=".35"/><stop offset="1" stop-color="${cfg.col.bg}" stop-opacity=".9"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#lgp)" opacity=".5"/><g opacity=".22" class="lgc">${g}</g><rect width="100%" height="100%" fill="url(#lgf)"/>`}
+let lgRaf=0;
+function lgAnim(){const cv=$('lgcv'),x=cv.getContext('2d'),G='46,189,133',R='246,70,93',rm=matchMedia('(prefers-reduced-motion: reduce)').matches;let W,H,dpr,rowH=22,ladX,mid=0,shown=0,book={},dens={},tape=[],last=0,acc=0,nextMove=0;
+ const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';x.setTransform(dpr,0,0,dpr,0,0);ladX=Math.round(W*.72)};size();addEventListener('resize',size);
+ const lvl=k=>{if(book[k]==null)book[k]=.15+Math.random()*.5;return book[k]};
+ {let pp=0;for(let xx=ladX-14;xx>-40;xx-=5){if(Math.random()<.12)pp+=Math.random()<.5?-1:1;tape.push({p:pp+(Math.random()-.5)*.6,x:xx,v:Math.random()**3,side:Math.random()<.5?1:-1})}}
+ for(let i=0;i<6;i++)dens[(Math.random()<.5?-1:1)*(4+Math.floor(Math.random()*14))]=1;
+ function step(t){if($('login').hidden){cancelAnimationFrame(lgRaf);return}const dt=Math.min(.05,(t-(last||t))/1000);last=t;
+  if(!rm){if(t>nextMove){mid+=Math.random()<.5?-1:1;nextMove=t+250+Math.random()*900;for(const k in dens)if(Math.abs(k-mid)<1){delete dens[k];dens[mid+(Math.random()<.5?-1:1)*(6+Math.floor(Math.random()*14))]=1}}
+   shown+=(mid-shown)*Math.min(1,dt*8);acc+=dt;
+   while(acc>.07){acc-=.07;const side=Math.random()<.5?1:-1,v=Math.random()**3;tape.push({p:mid+(side>0?0:0)+(Math.random()-.5)*.6,x:ladX-14,v,side})}
+   tape.forEach(b=>b.x-=dt*(60+40*(1-b.v)));tape=tape.filter(b=>b.x>-40);
+   for(const k in book){book[k]=Math.max(.05,Math.min(1,book[k]+(Math.random()-.5)*dt*.8))}}
+  const midY=H*.5;x.clearRect(0,0,W,H);
+  // price grid + labels
+  x.font='11px Consolas,monospace';x.textBaseline='middle';
+  const n=Math.ceil(H/rowH/2)+2,base=Math.round(shown);
+  for(let i=-n;i<=n;i++){const k=base+i,y=midY-(k-shown)*rowH;if(y<-rowH||y>H+rowH)continue;const ask=k>mid,bid=k<mid,s=lvl(k),dn=dens[k];
+   x.fillStyle='rgba(255,255,255,.035)';x.fillRect(0,y-.5,W,1);
+   if(ask||bid){const c=ask?R:G,w=(dn?.9:s*.45)*(W-ladX-90);x.fillStyle=`rgba(${c},${dn?.42:.13+s*.12})`;x.fillRect(ladX+70,y-rowH/2+3,w,rowH-6);if(dn){x.fillStyle=`rgba(${c},.75)`;x.fillText('$'+(1+Math.abs(k)%7)+'.'+(k*7%10+10)%10+'M',ladX+76+w,y)}}
+   x.fillStyle=k===mid?'rgba(255,255,255,.7)':'rgba(255,255,255,.18)';x.fillText((64000+k*.5).toFixed(1),ladX+6,y)}
+  // mid line
+  const my=midY-(mid-shown)*rowH;x.strokeStyle='rgba(255,255,255,.12)';x.setLineDash([4,6]);x.beginPath();x.moveTo(0,my);x.lineTo(W,my);x.stroke();x.setLineDash([]);
+  x.fillStyle='rgba(255,255,255,.08)';x.fillRect(ladX,0,1,H);
+  // tape bubbles
+  tape.forEach(b=>{const y=midY-(b.p-shown)*rowH,r=3+b.v*20,a=(.25+.75*Math.max(0,Math.min(1,b.x/(ladX*.9))))*.7,c=b.side>0?G:R;x.beginPath();x.arc(b.x,y,r,0,7);x.fillStyle=`rgba(${c},${a*.35})`;x.fill();x.strokeStyle=`rgba(${c},${a})`;x.lineWidth=1;x.stroke();if(r>14){x.fillStyle=`rgba(255,255,255,${a})`;x.textAlign='center';x.fillText(Math.round(b.v*90+10)+'K',b.x,y);x.textAlign='left'}});
+  // vignette
+  const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.15,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(6,7,10,.2)');g.addColorStop(1,'rgba(6,7,10,.85)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  lgRaf=requestAnimationFrame(step)}
+ cancelAnimationFrame(lgRaf);lgRaf=requestAnimationFrame(step)}
 function tgLib(){return new Promise(res=>{if(window.Telegram&&Telegram.Login)return res(true);const s=document.createElement('script');s.src='https://telegram.org/js/telegram-widget.js?22';s.onload=()=>res(!!(window.Telegram&&Telegram.Login));s.onerror=()=>res(false);document.head.appendChild(s)})}
-async function loginGate(){if(tgReturn())return;if(cfg.user){meUI();return}lgBg();$('login').hidden=false;botName();tgLib()}
+async function loginGate(){if(tgReturn())return;if(cfg.user){meUI();return}lgAnim();$('login').hidden=false;botName();tgLib()}
 $('tgbtn').onclick=()=>{const id=botId();if(!id){$('lgmsg').textContent='Вход ещё не настроен: не указан бот.';return}
  $('tgbtn').classList.add('wait');$('lgmsg').textContent='Открываем Telegram…';
  const back=location.origin+location.pathname;location.href=`https://oauth.telegram.org/auth?bot_id=${encodeURIComponent(id)}&origin=${encodeURIComponent(location.origin)}&request_access=write&return_to=${encodeURIComponent(back)}`};
 function tgReturn(){const m=location.hash.match(/tgAuthResult=([^&]+)/);if(!m)return false;history.replaceState(null,'',location.pathname+location.search);
  try{let s=decodeURIComponent(m[1]).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const u=JSON.parse(decodeURIComponent(escape(atob(s))));if(u&&u.id){onTelegramAuth(u);return true}}catch(e){}
  toast('Не удалось войти через Telegram. Попробуйте ещё раз.');return false}
-addEventListener('resize',()=>{if(!$('login').hidden)lgBg()});
+
 $('me').onclick=()=>openCfg('main');
 (async()=>{try{applyTheme();loginGate();mk();tfBtns();syncBtns();oiBuild(0);loadInfo();lqSync();impRender();$('bden').classList.toggle('on',cfg.denOn);
  const t=await j(F+'/fapi/v1/ticker/24hr');
