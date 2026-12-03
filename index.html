@@ -650,7 +650,7 @@ addEventListener('mousemove',e=>{if(rDrag)rawHov(e)},true);
 addEventListener('mouseup',e=>{if(!rDrag)return;rDrag=false;rl=null;chart.applyOptions({handleScroll:true,handleScale:true})},true);addEventListener('beforeunload',save);addEventListener('keyup',e=>{if(bind&&bindSh&&/^Shift/.test(e.code)){cfg.hk[bind]='Shift';bind=null;bindSh=false;save();cfgUI();return}
  if(/^Shift/.test(e.code)){clearTimeout(shT);if(cfg.hk.ruler==='Shift'&&cfg.rulM==='hold')rl=null}
  if(rl&&e.code===cfg.hk.ruler.replace('Shift+',''))rl=null});addEventListener('blur',()=>rl=null);
-const BOT_NAME='';const WORKER_URL='';
+const BOT_NAME='';const WORKER_URL='https://mamkupi.maxim-d6.workers.dev';
 const BOT_ID='9226149047';
 async function botName(){if(BOT_NAME&&BOT_ID)return BOT_NAME;if(cfg.botName&&cfg.botId)return cfg.botName;if(!tgTok())return BOT_NAME||'';try{const r=await(await fetch(`https://api.telegram.org/bot${tgTok()}/getMe`)).json();if(r.ok){cfg.botName=r.result.username;cfg.botId=r.result.id;save();return cfg.botName}}catch(e){}return BOT_NAME||''}
 const botId=()=>BOT_ID||cfg.botId||(tgTok().split(':')[0]||'');
