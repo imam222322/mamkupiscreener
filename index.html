@@ -537,7 +537,7 @@ async function oiLoop(){if(cfg.cols.includes('oi'))for(const d of top60()){try{
   oiErr='';dirty=1}catch(e){oiErr=e.message}await sleep(400)}setTimeout(oiLoop,5000)}
 async function frLoop(){try{(await j(F+'/fapi/v1/premiumIndex')).forEach(x=>{const d=D[x.symbol];if(d){d.fr=+x.lastFundingRate;d.nf=+x.nextFundingTime;dirty=1}})}catch(e){}setTimeout(frLoop,20000)}
 const arr=r=>{if(!Array.isArray(r))throw new Error(r.msg||'ошибка');return r};
-let oiAcc={};try{oiAcc=JSON.parse(localStorage.getItem('oiacc')||'{}')}catch(e){}let oiAccT=0;
+let oiAcc={};try{oiAcc=JSON.parse(localStorage.getItem('oiacc')||'{}');for(const k in oiAcc)if(k.startsWith('bgx')&&oiAcc[k].some(z=>z[1]>5e6))delete oiAcc[k]}catch(e){}let oiAccT=0;
 function oiAccSave(){if(Date.now()-oiAccT<20000)return;oiAccT=Date.now();const lim=Date.now()-24*36e5;for(const k in oiAcc){oiAcc[k]=oiAcc[k].filter(x=>x[0]>lim);if(!oiAcc[k].length)delete oiAcc[k]}try{localStorage.setItem('oiacc',JSON.stringify(oiAcc))}catch(e){}}
 async function jx(u,opt){try{const r=await fetch(u,opt);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){if(!WORKER_URL)throw e;
  const r=await fetch(WORKER_URL+'/px?u='+encodeURIComponent(u),opt&&opt.method==='POST'?{method:'POST',headers:{'Content-Type':'application/json'},body:opt.body}:undefined);if(!r.ok)throw new Error('прокси '+r.status);return r.json()}}
@@ -550,7 +550,7 @@ async function oiGet(e,s){const b=s.replace('USDT','');let a,hist=true;
  else if(e==='ast'&&!acc['astnh'+s]){try{const r=await jx(`https://fapi.asterdex.com/futures/data/openInterestHist?symbol=${s}&period=5m&limit=500`);if(Array.isArray(r)&&r.length)a=r.map(x=>[+x.timestamp,+x.sumOpenInterest]);else acc['astnh'+s]=1}catch(er){acc['astnh'+s]=1}}
  if(!a){hist=false;let v;
   if(e==='bgt')v=+(await jx(`https://api.bitget.com/api/v2/mix/market/open-interest?symbol=${s}&productType=USDT-FUTURES`)).data.openInterestList[0].size;
-  else if(e==='bgx')v=+(await jx(`https://open-api.bingx.com/openApi/swap/v2/quote/openInterest?symbol=${b}-USDT`)).data.openInterest;
+  else if(e==='bgx'){const r=await jx(`https://open-api.bingx.com/openApi/swap/v2/quote/openInterest?symbol=${b}-USDT`);if(!r.data)throw new Error('нет монеты');const pr=D[s]&&D[s].p;if(!pr)throw new Error('нет цены');v=+r.data.openInterest/pr}
   else if(e==='mexc'){const c=b+'_USDT',[t,dd]=await Promise.all([jx(`https://contract.mexc.com/api/v1/contract/ticker?symbol=${c}`),acc['mx'+c]?Promise.resolve(acc['mx'+c]):jx(`https://contract.mexc.com/api/v1/contract/detail?symbol=${c}`)]);acc['mx'+c]=dd;if(!t.data||!dd.data)throw new Error('нет монеты');v=+t.data.holdVol*(+dd.data.contractSize||1)}
   else if(e==='kuc'){const r=await jx(`https://api-futures.kucoin.com/api/v1/contracts/${b==='BTC'?'XBT':b}USDTM`);if(!r.data)throw new Error('нет монеты');v=+r.data.openInterest*(+r.data.multiplier||1)}
   else if(e==='ast')v=+(await jx(`https://fapi.asterdex.com/fapi/v1/openInterest?symbol=${s}`)).openInterest;
