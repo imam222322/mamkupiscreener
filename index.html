@@ -772,7 +772,7 @@ function mk(){chart=LightweightCharts.createChart($('chart'),{autoSize:true,time
  cs=chart.addCandlestickSeries({borderVisible:false});vs=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'v',lastValueVisible:false,priceLineVisible:false});
  chart.priceScale('v').applyOptions({scaleMargins:{top:.8,bottom:0}});theme();
  const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='ov';$('chart').appendChild(sv);
- chart.timeScale().subscribeVisibleLogicalRangeChange(()=>{for(const k in oc)if(!oiShort(oc[k]))oiFollow(oc[k])});
+ chart.timeScale().subscribeVisibleLogicalRangeChange(lr=>{if(lr&&lr.from<40)kMore();for(const k in oc)if(!oiShort(oc[k]))oiFollow(oc[k])});
  chart.subscribeCrosshairMove(p=>{tip(p);const pr=p.point?cs.coordinateToPrice(p.point.y):null;hov=p.point&&pr!=null?{x:p.point.x,y:p.point.y,p:snap(p,pr),raw:pr,time:p.time,pt:p,l:chart.timeScale().coordinateToLogical(p.point.x)}:null});
  chart.subscribeClick(p=>{if(!tool||!p.point)return;const r0=cs.coordinateToPrice(p.point.y);if(r0==null)return;const pr=snap(p,r0);
   if(tool==='level'){(cfg.lv[sel]=cfg.lv[sel]||[]).push(pr);save();lines();setTool(null)}else if(tool==='alert'){addAl(sel,pr);setTool(null)}else if(tool==='ray'){const t=tOf(p);if(t==null)return;(cfg.rays[sel]=cfg.rays[sel]||[]).push({t:t+off(),p:pr});save();lines();setTool(null)}})}
@@ -1003,11 +1003,17 @@ function btRender(){const el=$('bt');el.hidden=!cfg.btOn;$('bbt').classList.togg
  el.innerHTML=`<div class="lh">Крупные сделки · ${sel.replace('USDT','')} от $${fm(btMinFor(sel))}<button class="px" data-pclose="bt" title="Скрыть панель">✕</button></div>`+(a.map(x=>{const c=x.side==='BUY'?cfg.col.cu:cfg.col.cdn;return `<div class="lr" style="color:${c};background:linear-gradient(90deg,${c}22 ${x.usd/mx*100}%,transparent 0)"><span>${f(x.t)}</span><b>${x.p.toFixed(pr)}</b><span>$${fm(x.usd)}</span></div>`}).join('')||'<div class="lh dim2">Ждём крупных сделок…</div>')}
 const INF={};
 function getK(s,t){const key=s+t;if(INF[key])return INF[key];
- const pr=INF[key]=fetch(`${F}/fapi/v1/klines?symbol=${s}&interval=${t}&limit=500`).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(raw=>{const k=raw.map(x=>[+x[0],+x[1],+x[2],+x[3],+x[4],+x[5]]);
+ const pr=INF[key]=fetch(`${F}/fapi/v1/klines?symbol=${s}&interval=${t}&limit=1500`).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(raw=>{let k=raw.map(x=>[+x[0],+x[1],+x[2],+x[3],+x[4],+x[5]]);{const old=KC.get(key);if(old&&old.k.length&&k.length&&old.k[0][0]<k[0][0])k=old.k.filter(x=>x[0]<k[0][0]).concat(k)}
   KC.delete(key);KC.set(key,{k,at:Date.now()});if(KC.size>250)KC.delete(KC.keys().next().value);return k}).finally(()=>{delete INF[key]});return pr}
 const WQ=[];let wBusy=0;
 function warm(list,front,maxAge){list.forEach(([s,t])=>{if(!s)return;const c=KC.get(s+t);if(c&&Date.now()-c.at<(maxAge||60000))return;if(WQ.some(x=>x[0]===s&&x[1]===t))return;front?WQ.unshift([s,t]):WQ.push([s,t])});if(WQ.length>80)WQ.length=80;wRun()}
 async function wRun(){if(wBusy)return;wBusy=1;while(WQ.length){if(document.hidden)break;const [s,t]=WQ.shift();try{await getK(s,t)}catch(e){}await new Promise(r=>setTimeout(r,90))}wBusy=0}
+const kEnd={};let kMoreBusy=0;
+async function kMore(){const s=sel,t=tf,key=s+t,c=KC.get(key);if(kMoreBusy||!c||!c.k.length||kEnd[key]||c.k.length>=30000)return;kMoreBusy=1;
+ try{const first=c.k[0][0],r=await fetch(`${F}/fapi/v1/klines?symbol=${s}&interval=${t}&endTime=${first-1}&limit=1500`);if(!r.ok)throw 0;const raw=await r.json();
+  if(s!==sel||t!==tf){kMoreBusy=0;return}if(!raw.length){kEnd[key]=1;kMoreBusy=0;return}const add=raw.map(x=>[+x[0],+x[1],+x[2],+x[3],+x[4],+x[5]]).filter(x=>x[0]<first);if(!add.length){kEnd[key]=1;kMoreBusy=0;return}
+  const ts=chart.timeScale(),lr=ts.getVisibleLogicalRange();c.k=add.concat(c.k);drawK(s,c.k,false);if(lr)ts.setVisibleLogicalRange({from:lr.from+add.length,to:lr.to+add.length});if(raw.length<1500)kEnd[key]=1}catch(e){}
+ setTimeout(()=>{kMoreBusy=0},300)}
 function liveK(s,k){const d=D[s];if(!d||!d.p||!k.length)return k;const L=k[k.length-1];if(Date.now()-L[0]>TSEC[tf]*1000)return k;const p=d.p;return k.slice(0,-1).concat([[L[0],L[1],Math.max(L[2],p),Math.min(L[3],p),p,L[5]]])}
 let zoomW=0;
 function drawK(s,k,reset){if(reset&&firstT){try{const r=chart.timeScale().getVisibleLogicalRange();if(r)zoomW=Math.max(20,Math.min(1500,r.to-r.from))}catch(e){}}if(!k||!k.length)return;const p=dp(D[s]?D[s].p:+k[k.length-1][4]),o=off();bars={};
