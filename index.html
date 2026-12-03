@@ -166,7 +166,7 @@ function beep(n=1,f=880){if(!cfg.snd)return;try{ac=ac||new(window.AudioContext||
  for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.22;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.start(t);o.stop(t+.2)}}catch(e){}}
 function openImp(s){pick(s);if(cfg.tt)tigerSend(s)}
 function toast(t,s,ms){const e=document.createElement('div');e.className='ts'+(s?' clk':'');e.textContent=t;if(s)e.onclick=()=>{openImp(s);e.remove()};$('toasts').appendChild(e);setTimeout(()=>e.remove(),ms||7000)}
-function chkAl(d,o){let hit=0;cfg.al=cfg.al.filter(a=>{if(a.s!==d.s)return true;if((o<a.p&&d.p>=a.p)||(o>a.p&&d.p<=a.p)){const tx='🔔 '+d.s.replace('USDT','')+' достиг '+a.p;if(cfg.aToast)toast(tx,d.s,15000);if(cfg.aSnd){sfx(cfg.sAl);say('Алерт '+d.s.replace('USDT',''))}if(cfg.aSys)sysN(tx,'Цена '+d.p,d.s);if(cfg.tgAl)tgSend('🔔 '+d.s.replace('USDT','')+' достиг '+a.p);hit=1;return false}return true});if(hit){save();lines()}}
+function chkAl(d,o){let hit=0;cfg.al=cfg.al.filter(a=>{if(a.s!==d.s)return true;if((o<a.p&&d.p>=a.p)||(o>a.p&&d.p<=a.p)){const tx='🔔 '+d.s.replace('USDT','')+' достиг '+(+a.p).toFixed(dp(d.p));if(cfg.aToast)toast(tx,d.s,15000);if(cfg.aSnd){sfx(cfg.sAl);say('Алерт '+d.s.replace('USDT',''))}if(cfg.aSys)sysN(tx,'Цена '+d.p,d.s);if(cfg.tgAl){const pr=dp(d.p),cc=tgCard(d,`🔔 <b>АЛЕРТ</b> <code>${hx(d.s.replace('USDT',''))}</code> ${a.dir==='up'?'пробил вверх ⬆️':'пробил вниз ⬇️'} уровень <code>${(+a.p).toFixed(pr)}</code>`);tgSend(cc.text,0,cc.kb)}hit=1;return false}return true});if(hit){save();lines()}}
 function addAl(s,p){const c=D[s]?D[s].p:p;cfg.al.push({s,p,dir:p>c?'up':'dn'});save();lines();toast('Алерт '+s.replace('USDT','')+' на '+p.toFixed(dp(c)))}
 function upd(x){if(!x.s.endsWith('USDT')||x.s.includes('_'))return;
  const d=D[x.s]||(D[x.s]={s:x.s}),o=d.p;d.ch=+x.P;d.vol=+x.q;d.n=+x.n;d.p=+x.c;dirty=1;if(o!=null&&cfg.al.length)chkAl(d,o);
@@ -183,11 +183,25 @@ const tgTok=()=>String(cfg.tgT||'').replace(/\s+/g,'').replace(/^bot/i,''),tgCha
 function sysN(title,body,s){if(!('Notification'in window)||Notification.permission!=='granted')return;try{const n=new Notification(title,{body,icon:'favicon.png',tag:s||title});n.onclick=()=>{window.focus();if(s)openImp(s);n.close()}}catch(e){}}
 function fireImp(d,hit,pct,n){d.hot=(n||Date.now())+10*6e4;d.hdir=hit;const c=d.s.replace('USDT',''),t=(hit>0?'🔥 Памп ':'❄ Дамп ')+c+' '+(hit>0?'+':'-')+pct.toFixed(1)+'% за '+cfg.scW+'м';
  if(cfg.iToast)toast(t,d.s,15000);if(cfg.iSnd){sfx(hit>0?cfg.sUp:cfg.sDn);say((hit>0?'Памп ':'Дамп ')+c+' '+Math.round(pct)+' процентов')}
- if(cfg.iSys)sysN(t,'Цена '+d.p+(d.natr!=null?' · NATR '+d.natr.toFixed(2):''),d.s);if(cfg.tgSc)tgSend(t+' · цена '+d.p);
+ if(cfg.iSys)sysN(t,'Цена '+d.p+(d.natr!=null?' · NATR '+d.natr.toFixed(2):''),d.s);if(cfg.tgSc){const cc=tgCard(d,`${hit>0?'🔥 <b>ПАМП</b>':'❄️ <b>ДАМП</b>'} <code>${hx(c)}</code> <b>${hit>0?'+':'-'}${pct.toFixed(1)}%</b> за ${cfg.scW} мин`);tgSend(cc.text,0,cc.kb)}
  imps.unshift({t:Date.now(),s:d.s,dir:hit,pct,p:d.p});if(imps.length>50)imps.pop();impDirty=1;dirty=1;if(cfg.tt&&cfg.tImp)tigerSend(d.s)}
 const scReady=()=>Object.values(D).filter(d=>okS(d)&&d.h&&d.h.length&&d.h[0][0]<=Date.now()-cfg.scW*6e4*.7).length;
-async function tgSend(t,force){if((!cfg.tgOn&&!force)||!tgTok()||!tgChat())return false;
- const u=`https://api.telegram.org/bot${tgTok()}/sendMessage?chat_id=${encodeURIComponent(tgChat())}&text=${encodeURIComponent(t)}`;
+const SITE='https://imam222322.github.io/mamkupiscreener/';
+const hx=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const sg2=v=>(v>0?'+':'')+v;
+function tgCard(d,head){const c=d.s.replace('USDT',''),pr=dp(d.p),L=[head,'',`💰 Цена: <code>${d.p.toFixed(pr)}</code>`];
+ if(d.ch!=null)L.push(`📊 Изм 24ч: <b>${sg2(d.ch.toFixed(1))}%</b>`+(d.ch1h!=null?` · 1ч: ${sg2(d.ch1h.toFixed(1))}%`:'')+(d.ch15!=null?` · 15м: ${sg2(d.ch15.toFixed(1))}%`:''));
+ if(d.natr!=null)L.push(`⚡ NATR 5м: <b>${d.natr.toFixed(2)}</b>`);
+ L.push(`💵 Объём 24ч: $${fm(d.vol)}`+(d.v5!=null?` · 5м: $${fm(d.v5)}`+(d.vavg?` (×${(d.v5/d.vavg).toFixed(1)} к среднему)`:''):''));
+ if(d.oi!=null&&isFinite(d.oi))L.push(`📈 ОИ 24ч: ${sg2(d.oi.toFixed(1))}%`);
+ if(d.fr!=null)L.push(`🏦 Фандинг: ${(d.fr*100).toFixed(4)}%`);
+ if(d.cor!=null)L.push(`🔗 Корр. BTC: ${d.cor.toFixed(2)}${Math.abs(d.cor)<0.3?' (ходит сама)':Math.abs(d.cor)>=0.7?' (идёт за BTC)':''}`);
+ if(d.den)L.push(`🧱 Плотность: ${d.den.side>0?'покупка':'продажа'} $${fm(d.den.usd)} в ${d.den.dist.toFixed(2)}%`);
+ L.push('',`🕐 ${new Date().toTimeString().slice(0,8)} · нажмите на <code>${hx(c)}</code>, чтобы скопировать`);
+ const kb={inline_keyboard:[[{text:'Binance',url:`https://www.binance.com/ru/futures/${d.s}`},{text:'TradingView',url:`https://www.tradingview.com/chart/?symbol=BINANCE:${d.s}.P`},{text:'Скринер',url:SITE+'#'+c}]]};
+ return {text:L.join('\n'),kb}}
+async function tgSend(t,force,kb){if((!cfg.tgOn&&!force)||!tgTok()||!tgChat())return false;
+ const u=`https://api.telegram.org/bot${tgTok()}/sendMessage?chat_id=${encodeURIComponent(tgChat())}&parse_mode=HTML&disable_web_page_preview=true&text=${encodeURIComponent(t)}`+(kb?'&reply_markup='+encodeURIComponent(JSON.stringify(kb)):'');
  try{const r=await(await fetch(u)).json();if(!r.ok){tgErr=r.description||'ошибка';toast('Telegram: '+tgErr);return false}tgErr='';return true}
  catch(e){try{await fetch(u,{mode:'no-cors'});tgErr='браузер не показал ответ Telegram, сообщение отправлено вслепую';return true}catch(e2){tgErr=e2.message;toast('Telegram: '+e2.message);return false}}}
 async function tgFind(){if(!tgTok())return toast('Сначала вставьте токен бота');try{const r=await(await fetch(`https://api.telegram.org/bot${tgTok()}/getUpdates`)).json();
@@ -390,7 +404,7 @@ function drawK(s,k,reset){if(!k||!k.length)return;const p=dp(D[s]?D[s].p:+k[k.le
  if(s===lastOI){for(const m in oc)oiDraw(oc[m]);syncR()}}
 function prefetch(){const i=vis.indexOf(sel);if(i<0)return;[vis[i+1],vis[i-1],vis[i+2]].forEach(n=>{if(n&&!KC.has(n+tf))getK(n,tf).catch(()=>{})})}
 async function pick(s){if(s!==sel){denLines.forEach(l=>{try{cs.removePriceLine(l)}catch(e){}});denLines=[];if($('ttp'))$('ttp').hidden=true}
- sel=s;pend=null;$('sym').textContent=s.replace('USDT','')+' · '+tf;dirty=1;hdr();if(cfg.mgOn){if(cfg.mgMode==='mtf')mgBuild();else mgCh.forEach(mgTitle)}
+ const prevS=sel;sel=s;if(RW[prevS])RW[prevS].classList.remove('sel');if(RW[s]){RW[s].classList.add('sel');RW[s].scrollIntoView({block:'nearest'})}pend=null;$('sym').textContent=s.replace('USDT','')+' · '+tf;dirty=1;hdr();if(cfg.mgOn){if(cfg.mgMode==='mtf')mgBuild();else mgCh.forEach(mgTitle)}
  if(s!==lastTT){lastTT=s;if(cfg.tt&&cfg.tauto)tigerSend(s)}
  kSwitch(s.toLowerCase()+'@kline_'+tf);
  clearTimeout(xtra);xtra=setTimeout(()=>{if(s!==sel)return;denMain();if(cfg.trOn&&!MT[s])loadTr(s,1);if(s!==lastOI&&cfg.oi)oiLoad();prefetch()},350);
@@ -488,7 +502,7 @@ $('ct').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;
  else if(x.nh)cfg.nhOn=!cfg.nhOn;else if(x.dn)cfg.dnOn=!cfg.dnOn;else if(x.dnv)cfg.dnN=+x.dnv;else if(x.dm)cfg.dmOn=!cfg.dmOn;else if(x.dmv)cfg.dmV=+x.dmv;else if(x.dh)cfg.dHide=!cfg.dHide;
  else if(x.scn){cfg.scOn=!cfg.scOn;impRender()}else if(x.scp)cfg.scP=+x.scp;else if(x.scw)cfg.scW=+x.scw;else if(x.scd)cfg.scD=x.scd;else if(x.scv)cfg.scV=+x.scv;
  else if(x.tgon)cfg.tgOn=!cfg.tgOn;else if(x.tgal)cfg.tgAl=!cfg.tgAl;else if(x.tgsc)cfg.tgSc=!cfg.tgSc;
- else if(x.tgtest){if(!tgTok()||!tgChat())return toast('Заполните токен и chat id');tgSend('✅ Тест из скринера',1).then(ok=>{if(ok)toast(tgErr?'Telegram: '+tgErr:'Telegram: сообщение отправлено');cfgUI()});return}else if(x.tgfind){tgFind();return}
+ else if(x.tgtest){if(!tgTok()||!tgChat())return toast('Заполните токен и chat id');(()=>{const d=D[sel];if(!d)return tgSend('✅ Тест из mamkupiscreener',1);const cc=tgCard(d,`✅ <b>ТЕСТ</b> <code>${hx(sel.replace('USDT',''))}</code> — так будут выглядеть уведомления`);return tgSend(cc.text,1,cc.kb)})().then(ok=>{if(ok)toast(tgErr?'Telegram: '+tgErr:'Telegram: сообщение отправлено');cfgUI()});return}else if(x.tgfind){tgFind();return}
  else if(x.tt)cfg.tt=!cfg.tt;else if(x.te)cfg.te=x.te;else if(x.tauto)cfg.tauto=!cfg.tauto;else if(x.timp)cfg.tImp=!cfg.tImp;else if(x.impon){cfg.impOn=!cfg.impOn;impRender()}else if(x.ttest){tigerSend(sel);return}
  else if(x.lq){cfg.lqOn=!cfg.lqOn;lqSync()}else if(x.lqm)cfg.lqMin=+x.lqm;else if(x.lqs){cfg.lqSel=!cfg.lqSel;lqDirty=1}else if(x.lqk){cfg.lqMk=!cfg.lqMk;marks()}
  else if(x.mgon){cfg.mgOn=!cfg.mgOn;mgBuild(1)}else if(x.mgn){cfg.mgN=+x.mgn;mgBuild(1)}else if(x.mgsrc){cfg.mgSrc=x.mgsrc;mgBuild(1)}else if(x.mgmode){cfg.mgMode=x.mgmode;mgBuild(1)}else if(x.mtf){const on=cfg.mtf.includes(x.mtf);if(on&&cfg.mtf.length<=1)return;cfg.mtf=TFS.filter(t=>t===x.mtf?!on:cfg.mtf.includes(t));mgBuild(1)}
@@ -580,6 +594,8 @@ addEventListener('mouseup',e=>{if(!rDrag)return;rDrag=false;rl=null;chart.applyO
 (async()=>{try{applyTheme();mk();tfBtns();syncBtns();oiBuild(0);loadInfo();lqSync();impRender();$('bden').classList.toggle('on',cfg.denOn);
  const t=await j(F+'/fapi/v1/ticker/24hr');
  t.forEach(x=>upd({s:x.symbol,P:x.priceChangePercent,q:x.quoteVolume,n:x.count,c:x.lastPrice}));
+ {const hs=decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^A-Z0-9]/g,'');if(hs){const s=hs.endsWith('USDT')?hs:hs+'USDT';if(D[s])sel=s}}
+ addEventListener('hashchange',()=>{const hs=decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^A-Z0-9]/g,'');const s=hs.endsWith('USDT')?hs:hs+'USDT';if(D[s])pick(s)});
  stream();render();lastTT=sel;kSock();pick(sel);natrLoop();oiLoop();frLoop();setInterval(()=>{if(dirty){dirty=0;render()}},700);setInterval(hdr,1000);setTimeout(denLoop,4000);setInterval(()=>{if(cfg.trOn)loadTr(sel,1)},15000);setInterval(denMain,3000);setInterval(()=>{if(cfg.mgOn)mgBuild()},30000);setInterval(()=>{if(cfg.mgOn)mgCh.forEach(mgTitle)},2000);setTimeout(()=>{if(cfg.mgOn)mgBuild(1)},6000);setInterval(()=>{if(impDirty){impDirty=0;impRender()}},1000);setInterval(()=>{if(lqDirty){lqDirty=0;lqRender();if(cfg.lqMk)marks()}},1000);requestAnimationFrame(draw);setInterval(()=>{if(cfg.oi&&$('cfg').hidden)oiLoad()},30000)}
  catch(e){$('st').textContent='Нет связи с Binance: '+e.message}})();
 </script></body></html>
