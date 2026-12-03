@@ -220,7 +220,9 @@ function tgCard(d,head){const c=d.s.replace('USDT',''),pr=dp(d.p),L=[head,'',`�
  L.push('',`🕐 ${new Date().toTimeString().slice(0,8)} · нажмите на <code>${hx(c)}</code>, чтобы скопировать`);
  const kb={inline_keyboard:[[{text:'Binance',url:`https://www.binance.com/ru/futures/${d.s}`},{text:'TradingView',url:`https://www.tradingview.com/chart/?symbol=BINANCE:${d.s}.P`},{text:'Скринер',url:SITE+'#'+c}]]};
  return {text:L.join('\n'),kb}}
-async function tgSend(t,force,kb){if((!cfg.tgOn&&!force)||!tgTok()||!tgChat())return false;
+async function tgSend(t,force,kb){if(!cfg.tgOn&&!force)return false;
+ if(!tgTok()&&WORKER_URL&&cfg.auth){try{const r=await(await fetch(WORKER_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({auth:cfg.auth,text:t,kb})})).json();tgErr=r.ok?'':(r.error||'ошибка');if(!r.ok)toast('Telegram: '+tgErr);return !!r.ok}catch(e){tgErr=e.message;return false}}
+ if(!tgTok()||!tgChat())return false;
  const u=`https://api.telegram.org/bot${tgTok()}/sendMessage?chat_id=${encodeURIComponent(tgChat())}&parse_mode=HTML&disable_web_page_preview=true&text=${encodeURIComponent(t)}`+(kb?'&reply_markup='+encodeURIComponent(JSON.stringify(kb)):'');
  try{const r=await(await fetch(u)).json();if(!r.ok){tgErr=r.description||'ошибка';toast('Telegram: '+tgErr);return false}tgErr='';return true}
  catch(e){try{await fetch(u,{mode:'no-cors'});tgErr='браузер не показал ответ Telegram, сообщение отправлено вслепую';return true}catch(e2){tgErr=e2.message;toast('Telegram: '+e2.message);return false}}}
@@ -554,7 +556,7 @@ $('ct').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;
  else if(x.nh)cfg.nhOn=!cfg.nhOn;else if(x.dn)cfg.dnOn=!cfg.dnOn;else if(x.dnv)cfg.dnN=+x.dnv;else if(x.dm)cfg.dmOn=!cfg.dmOn;else if(x.dmv)cfg.dmV=+x.dmv;else if(x.dh)cfg.dHide=!cfg.dHide;
  else if(x.scn){cfg.scOn=!cfg.scOn;impRender()}else if(x.scp)cfg.scP=+x.scp;else if(x.scw)cfg.scW=+x.scw;else if(x.scd)cfg.scD=x.scd;else if(x.scv)cfg.scV=+x.scv;
  else if(x.tgon)cfg.tgOn=!cfg.tgOn;else if(x.tgal)cfg.tgAl=!cfg.tgAl;else if(x.tgsc)cfg.tgSc=!cfg.tgSc;
- else if(x.tgtest){if(!tgTok()||!tgChat())return toast('Заполните токен и chat id');(()=>{const d=D[sel];if(!d)return tgSend('✅ Тест из mamkupiscreener',1);const cc=tgCard(d,`✅ <b>ТЕСТ</b> <code>${hx(sel.replace('USDT',''))}</code> — так будут выглядеть уведомления`);return tgSend(cc.text,1,cc.kb)})().then(ok=>{if(ok)toast(tgErr?'Telegram: '+tgErr:'Telegram: сообщение отправлено');cfgUI()});return}else if(x.tgfind){tgFind();return}
+ else if(x.tgtest){if(!(WORKER_URL&&cfg.auth)&&(!tgTok()||!tgChat()))return toast('Заполните токен и chat id');(()=>{const d=D[sel];if(!d)return tgSend('✅ Тест из mamkupiscreener',1);const cc=tgCard(d,`✅ <b>ТЕСТ</b> <code>${hx(sel.replace('USDT',''))}</code> — так будут выглядеть уведомления`);return tgSend(cc.text,1,cc.kb)})().then(ok=>{if(ok)toast(tgErr?'Telegram: '+tgErr:'Telegram: сообщение отправлено');cfgUI()});return}else if(x.tgfind){tgFind();return}
  else if(x.tt)cfg.tt=!cfg.tt;else if(x.te)cfg.te=x.te;else if(x.tauto)cfg.tauto=!cfg.tauto;else if(x.timp)cfg.tImp=!cfg.tImp;else if(x.impon){cfg.impOn=!cfg.impOn;impRender()}else if(x.ttest){tigerSend(sel);return}
  else if(x.lq){cfg.lqOn=!cfg.lqOn;lqSync()}else if(x.lqm)cfg.lqMin=+x.lqm;else if(x.lqs){cfg.lqSel=!cfg.lqSel;lqDirty=1}else if(x.lqk){cfg.lqMk=!cfg.lqMk;marks()}
  else if(x.mgon){cfg.mgOn=!cfg.mgOn;mgBuild(1)}else if(x.mgn){cfg.mgN=+x.mgn;mgBuild(1)}else if(x.mgsrc){cfg.mgSrc=x.mgsrc;mgBuild(1)}else if(x.mgmode){cfg.mgMode=x.mgmode;mgBuild(1)}else if(x.mtf){const on=cfg.mtf.includes(x.mtf);if(on&&cfg.mtf.length<=1)return;cfg.mtf=TFS.filter(t=>t===x.mtf?!on:cfg.mtf.includes(t));mgBuild(1)}
@@ -648,14 +650,14 @@ addEventListener('mousemove',e=>{if(rDrag)rawHov(e)},true);
 addEventListener('mouseup',e=>{if(!rDrag)return;rDrag=false;rl=null;chart.applyOptions({handleScroll:true,handleScale:true})},true);addEventListener('beforeunload',save);addEventListener('keyup',e=>{if(bind&&bindSh&&/^Shift/.test(e.code)){cfg.hk[bind]='Shift';bind=null;bindSh=false;save();cfgUI();return}
  if(/^Shift/.test(e.code)){clearTimeout(shT);if(cfg.hk.ruler==='Shift'&&cfg.rulM==='hold')rl=null}
  if(rl&&e.code===cfg.hk.ruler.replace('Shift+',''))rl=null});addEventListener('blur',()=>rl=null);
-const BOT_NAME='';
+const BOT_NAME='';const WORKER_URL='';
 const BOT_ID='';
 async function botName(){if(BOT_NAME&&BOT_ID)return BOT_NAME;if(cfg.botName&&cfg.botId)return cfg.botName;if(!tgTok())return BOT_NAME||'';try{const r=await(await fetch(`https://api.telegram.org/bot${tgTok()}/getMe`)).json();if(r.ok){cfg.botName=r.result.username;cfg.botId=r.result.id;save();return cfg.botName}}catch(e){}return BOT_NAME||''}
 const botId=()=>BOT_ID||cfg.botId||(tgTok().split(':')[0]||'');
 async function tgCheck(u){if(!tgTok()||!u.hash)return true;try{const e=new TextEncoder(),key=await crypto.subtle.digest('SHA-256',e.encode(tgTok())),k=await crypto.subtle.importKey('raw',key,{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const dc=Object.keys(u).filter(x=>x!=='hash').sort().map(x=>x+'='+u[x]).join('\n'),s=await crypto.subtle.sign('HMAC',k,e.encode(dc)),hx2=[...new Uint8Array(s)].map(b=>b.toString(16).padStart(2,'0')).join('');return hx2===u.hash}catch(e){return true}}
 window.onTelegramAuth=async u=>{if(!(await tgCheck(u))){$('lgmsg').textContent='Подпись Telegram не сошлась. Попробуйте ещё раз.';return}
- cfg.user={id:u.id,name:[u.first_name,u.last_name].filter(Boolean).join(' '),un:u.username||'',ph:u.photo_url||'',at:u.auth_date};if(!cfg.tgC)cfg.tgC=String(u.id);if(tgTok()&&tgChat())cfg.tgOn=true;save();meUI();$('login').hidden=true;toast('Вы вошли как '+cfg.user.name)};
+ cfg.auth=u;if(WORKER_URL){fetch(WORKER_URL+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({auth:u})}).catch(()=>{});if(!tgTok())cfg.tgOn=true}cfg.user={id:u.id,name:[u.first_name,u.last_name].filter(Boolean).join(' '),un:u.username||'',ph:u.photo_url||'',at:u.auth_date};if(!cfg.tgC)cfg.tgC=String(u.id);if(tgTok()&&tgChat())cfg.tgOn=true;save();meUI();$('login').hidden=true;toast('Вы вошли как '+cfg.user.name)};
 function meUI(){const u=cfg.user,b=$('me');if(!u){b.hidden=true;return}b.hidden=false;b.innerHTML=u.ph?`<img src="${hx(u.ph)}" alt="">`:`<i>${hx((u.name||'?')[0])}</i>`;b.title=u.name+(u.un?' (@'+u.un+')':'')}
 function lgBg(){const s=$('lgbg'),W=innerWidth,H=innerHeight,n=Math.ceil(W/14);let p=H*.62,g='';const sd=Date.now()%997;let rs=sd;const rnd=()=>{rs=(rs*9301+49297)%233280;return rs/233280};
  for(let i=0;i<n;i++){const o=p,c=p+(rnd()-.52)*H*.05,hi=Math.min(o,c)-rnd()*H*.02,lo=Math.max(o,c)+rnd()*H*.02,x=i*14+4,up=c<o;p=Math.max(H*.25,Math.min(H*.9,c));
