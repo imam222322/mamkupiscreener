@@ -651,7 +651,7 @@ addEventListener('mouseup',e=>{if(!rDrag)return;rDrag=false;rl=null;chart.applyO
  if(/^Shift/.test(e.code)){clearTimeout(shT);if(cfg.hk.ruler==='Shift'&&cfg.rulM==='hold')rl=null}
  if(rl&&e.code===cfg.hk.ruler.replace('Shift+',''))rl=null});addEventListener('blur',()=>rl=null);
 const BOT_NAME='';const WORKER_URL='';
-const BOT_ID='';
+const BOT_ID='9226149047';
 async function botName(){if(BOT_NAME&&BOT_ID)return BOT_NAME;if(cfg.botName&&cfg.botId)return cfg.botName;if(!tgTok())return BOT_NAME||'';try{const r=await(await fetch(`https://api.telegram.org/bot${tgTok()}/getMe`)).json();if(r.ok){cfg.botName=r.result.username;cfg.botId=r.result.id;save();return cfg.botName}}catch(e){}return BOT_NAME||''}
 const botId=()=>BOT_ID||cfg.botId||(tgTok().split(':')[0]||'');
 async function tgCheck(u){if(!tgTok()||!u.hash)return true;try{const e=new TextEncoder(),key=await crypto.subtle.digest('SHA-256',e.encode(tgTok())),k=await crypto.subtle.importKey('raw',key,{name:'HMAC',hash:'SHA-256'},false,['sign']);
