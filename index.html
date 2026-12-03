@@ -127,13 +127,13 @@ const PRE={'Тёмная':{},
  'Песочная':{bg:'#f3efe7',p:'#fbf8f2',l:'#d9d2c3',t:'#2b2723',m:'#7a7266',sel:'#e9e3d6',cb:'#fbf8f2',gr:'#ebe5d8',g:'#2f8f5b',cu:'#2f8f5b',r:'#c8403a',cdn:'#c8403a',eq:'#c8403a',a:'#b7791f',xh:'#7a7266',lv:'#2b6cb0',oil:'#2b2723',vcl:'#0e7490',vsl:'#c2410c'}};
 const PSET=()=>Object.keys(PRE).map(n=>{const c=Object.assign({},COL0,PRE[n]),on=Object.keys(COL0).every(k=>cfg.col[k]===c[k]);return `<button class="chip pset ${on?'on':''}" data-pr="${n}" style="background:${c.bg};color:${c.t};border-color:${c.l}"><i style="background:${c.g}"></i><i style="background:${c.r}"></i>${n}</button>`}).join('');
 const FF={sys:['Стандарт','"Segoe UI",system-ui,sans-serif'],mono:['Моно','Consolas,"Cascadia Mono",monospace'],narrow:['Узкий','"Arial Narrow","Roboto Condensed",sans-serif'],jura:['Jura','Jura,sans-serif'],play:['Play','Play,sans-serif'],comf:['Comfortaa','Comfortaa,sans-serif']};
-const EXS={bin:'Binance',byb:'Bybit',okx:'OKX',gat:'Gate',bgt:'Bitget',bgx:'BingX',hl:'Hyperliquid'},HKN={next:'Следующая монета',prev:'Предыдущая монета',cfg:'Открыть настройки',alert:'Алерт по цене под курсором',ruler:'Линейка (удерживать клавишу)'};
+const EXS={bin:'Binance',byb:'Bybit',okx:'OKX',gat:'Gate',bgt:'Bitget',bgx:'BingX',hl:'Hyperliquid'},HKN={next:'Следующая монета',prev:'Предыдущая монета',cfg:'Открыть настройки',alert:'Алерт по цене под курсором',ruler:'Линейка (удерживать)',level:'Уровень под курсором',ray:'Горизонтальный луч под курсором',altool:'Инструмент «алерт»',clr:'Очистить рисунки монеты',mag:'Магнит: выкл / слабый / сильный',full:'График на весь экран',grid:'Мульти-график'};
 const FB=new Set('XAU XAG XPT XPD PAXG XAUT TSLA AMZN SPY QQQ TQQQ SQQQ SOXS NATGAS SPCX CRCL HOOD INTC MRVL KORU EWY SAMSUNG SKHYNIX CSOPSKHYNIX2L RKLB CRWV MSTR DELL AMD'.split(' '));
 let MT={},trErr='',trBusy=0,srvOff=null,mgCh=[],mgWs=null,mgSyms='',denLines=[],denBusy=0,btcK=null,imps=[],impDirty=0,firstT=0,lastT=0,prevT=0,lastTT='',lqs=[],LQ={},lqDirty=0,lw=null,tws=null;
 const $=id=>document.getElementById(id),D={},RW={},oc={},EQ=new Set(),acc={};
 let sel='BTCUSDT',tf='5m',sk='ch',sd=-1,q='',dirty=1,kw,chart,cs,vs,vis=[],ord='',hh='',fav=[],oiErr='',sec='main',bind=null,lastOI='',ac,tool=null,pend=null,hov=null,rl=null,bars={},pl=[],dragged=0;
 let cfg={cols:['ch','natr','n','vol'],hb:['ch','natr','vol','fr'],pin:false,tz:'local',fs:13,ff:'sys',sw:480,gv:true,gh:true,gs:0,oi:true,moi:true,snd:true,vol:.4,tick:false,al:[],ex:['bin','byb','okx'],ost:'line',oh:34,oc:0,ofs:11,cfs:12,mag:'off',xs:2,lv:{},bl:[],showC:true,showS:true,rays:{},scOn:true,scP:3,scW:5,scV:0,scD:'both',iToast:true,iSys:false,iSnd:true,iHl:true,aToast:true,aSys:false,aSnd:true,tgOn:false,tgT:'',tgC:'',tgAl:true,tgSc:true,tt:false,tp:'7819',te:'BINANCE',tgr:'7',tauto:false,dnOn:false,dnN:0.5,dmOn:false,dmV:5,dHide:false,nhOn:true,nhV:3,lqOn:false,tImp:false,impOn:true,mgOn:false,mgN:4,mgSrc:'imp',trOn:false,bk:'',bs:'',trDays:3,denOn:true,denSt:'thin',denLbl:true,denK:3,denR:3,denList:true,sAl:'bell',sUp:'coin',sDn:'drop',sLq:'none',sTick:'none',sRep:1,voice:false,denMin:250000,denMult:5,denDist:1,lqMin:10000,lqSel:false,lqMk:true};
-function norm(){if(!(cfg.cv>=2)){cfg.cv=2;cfg.scOn=true;cfg.impOn=true;if(cfg.scD==='up')cfg.scD='both';if(cfg.scP>=5)cfg.scP=3}if(cfg.tick&&cfg.sTick==='none')cfg.sTick='click';cfg.tick=false;cfg.col=Object.assign({},COL0,cfg.col);cfg.hk=Object.assign({next:'Space',prev:'Shift+Space',cfg:'Shift+KeyC',alert:'Shift+KeyD',ruler:'Shift+KeyR'},cfg.hk);if(cfg.mvc==null)cfg.mvc=cfg.mv||90;if(cfg.mvs==null)cfg.mvs=500}
+function norm(){if(!(cfg.cv>=2)){cfg.cv=2;cfg.scOn=true;cfg.impOn=true;if(cfg.scD==='up')cfg.scD='both';if(cfg.scP>=5)cfg.scP=3}if(cfg.tick&&cfg.sTick==='none')cfg.sTick='click';cfg.tick=false;cfg.col=Object.assign({},COL0,cfg.col);cfg.hk=Object.assign({next:'Space',prev:'Shift+Space',cfg:'Shift+KeyC',alert:'Shift+KeyD',ruler:'Shift',level:'Shift+KeyL',ray:'Shift+KeyH',altool:'Shift+KeyA',clr:'Shift+KeyX',mag:'Shift+KeyM',full:'Shift+KeyF',grid:'Shift+KeyG'},cfg.hk);if(!(cfg.cv>=3)){cfg.cv=3;if(cfg.hk.ruler==='Shift+KeyR')cfg.hk.ruler='Shift'}if(cfg.rayMag==null)cfg.rayMag=true;if(cfg.mvc==null)cfg.mvc=cfg.mv||90;if(cfg.mvs==null)cfg.mvs=500}
 try{fav=JSON.parse(localStorage.getItem('fav')||'[]');Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}norm();
 const save=()=>{try{localStorage.setItem('cfg',JSON.stringify(cfg));localStorage.setItem('fav',JSON.stringify(fav))}catch(e){}};
 function fm(n){return n>=1e9?(n/1e9).toFixed(1)+'B':n>=1e6?Math.round(n/1e6)+'M':n>=1e3?Math.round(n/1e3)+'K':n.toFixed(0)}
@@ -335,9 +335,11 @@ function oiBuild(load){const P=$('oip');for(const k in oc){try{oc[k].ch.remove()
   const ch=LightweightCharts.createChart(el.querySelector('.oh'),{autoSize:true,timeScale:{timeVisible:true,secondsVisible:false}}),cd=cfg.ost==='candle';
   oc[k]={ch,el,cd,se:cd?ch.addCandlestickSeries({borderVisible:false,priceFormat:{type:'volume'}}):ch.addLineSeries({lineWidth:2,priceFormat:{type:'volume'}}),t:el.querySelector('span')}});
  const n=document.createElement('div');n.id='oin';n.className='oin';P.appendChild(n);theme();layoutOI();if(load)oiLoad()}
-function syncBtns(){$('boi').classList.toggle('on',cfg.oi);$('bmo').classList.toggle('on',cfg.moi&&cfg.oi);$('bc').classList.toggle('on',cfg.showC);$('bs').classList.toggle('on',cfg.showS);
+function syncBtns(){const TT={ruler:'Линейка: держите '+kn(cfg.hk.ruler),level:'Уровень · '+kn(cfg.hk.level),ray:'Горизонтальный луч · '+kn(cfg.hk.ray),alert:'Алерт · '+kn(cfg.hk.altool),mag:'Магнит · '+kn(cfg.hk.mag),clr:'Очистить · '+kn(cfg.hk.clr),fs:'Весь экран · '+kn(cfg.hk.full)};document.querySelectorAll('#tools [data-tl]').forEach(b=>{if(TT[b.dataset.tl])b.title=TT[b.dataset.tl]});$('boi').classList.toggle('on',cfg.oi);$('bmo').classList.toggle('on',cfg.moi&&cfg.oi);$('bc').classList.toggle('on',cfg.showC);$('bs').classList.toggle('on',cfg.showS);
  document.querySelectorAll('#tools [data-tl]').forEach(b=>b.classList.toggle('on',b.dataset.tl===tool||(b.dataset.tl==='mag'&&cfg.mag!=='off')))}
-function snap(p,pr){if(cfg.mag==='off')return pr;const b=bars[p.time];if(!b)return pr;let best=pr,bd=1e9;b.forEach(v=>{const y=cs.priceToCoordinate(v);if(y==null)return;const d=Math.abs(y-p.point.y);if(d<bd){bd=d;best=v}});return cfg.mag==='strong'||bd<=14?best:pr}
+function snapM(t,y,pr,mode){if(mode==='off'||t==null)return pr;const b=bars[t];if(!b)return pr;let best=pr,bd=1e9;b.forEach(v=>{const yy=cs.priceToCoordinate(v);if(yy==null)return;const d=Math.abs(yy-y);if(d<bd){bd=d;best=v}});return mode==='strong'||bd<=14?best:pr}
+const magFor=tl=>tl==='ray'&&cfg.rayMag?'strong':cfg.mag;
+function snap(p,pr){return snapM(p.time,p.point.y,pr,magFor(tool))}
 function lines(){pl.forEach(l=>{try{cs.removePriceLine(l)}catch(e){}});pl=[];
  (cfg.lv[sel]||[]).forEach(p=>pl.push(cs.createPriceLine({price:p,color:cfg.col.lv,lineWidth:1,lineStyle:0,axisLabelVisible:true,title:''})));
  cfg.al.filter(a=>a.s===sel).forEach(a=>pl.push(cs.createPriceLine({price:a.p,color:cfg.col.a,lineWidth:2,lineStyle:2,axisLabelVisible:true,title:'АЛЕРТ'})));(cfg.rays[sel]||[]).forEach(r=>pl.push(cs.createPriceLine({price:r.p,color:cfg.col.lv,lineVisible:false,axisLabelVisible:true,title:''})))}
@@ -350,13 +352,13 @@ function draw(){requestAnimationFrame(draw);const sv=$('ov');if(!sv)return;const
   if(![x1,y1,y2,p2].some(v=>v==null)){const up=p2>=rl.p,c=up?cfg.col.g:cfg.col.r,n=(p2/rl.p-1)*100,a=Math.atan2(y2-y1,x2-x1),L=11,st=`fill="${c}" stroke="${cfg.col.cb}" stroke-width="3" paint-order="stroke"`;
    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2"/><polygon points="${x2},${y2} ${x2-L*Math.cos(a-.4)},${y2-L*Math.sin(a-.4)} ${x2-L*Math.cos(a+.4)},${y2-L*Math.sin(a+.4)}" fill="${c}"/><text x="${x2+10}" y="${y2+(up?-18:16)}" ${st} font-size="14" font-weight="700">${(n>0?'+':'')+n.toFixed(2)}%</text><text x="${x2+10}" y="${y2+(up?-4:30)}" ${st} font-size="11">${rl.p.toFixed(pr)} → ${p2.toFixed(pr)}</text>`}}
  if(h!==sv._s){sv._s=h;sv.innerHTML=h}}
-function setTool(t){tool=tool===t?null:t;pend=null;syncBtns()}
+function setTool(t){tool=tool===t?null:t;pend=null;syncBtns();try{chart.applyOptions({crosshair:{mode:magFor(tool)==='strong'?1:0}})}catch(e){}if(tool==='ray'&&cfg.rayMag)toast('Луч: сильный магнит включён')}
 function mk(){chart=LightweightCharts.createChart($('chart'),{autoSize:true,timeScale:{timeVisible:true,secondsVisible:false}});
  cs=chart.addCandlestickSeries({borderVisible:false});vs=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'v'});
  chart.priceScale('v').applyOptions({scaleMargins:{top:.8,bottom:0}});theme();
  const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='ov';$('chart').appendChild(sv);
  chart.timeScale().subscribeVisibleTimeRangeChange(r=>{if(!r)return;for(const k in oc)try{oc[k].ch.timeScale().setVisibleRange(r)}catch(e){}});
- chart.subscribeCrosshairMove(p=>{tip(p);const pr=p.point?cs.coordinateToPrice(p.point.y):null;hov=p.point&&pr!=null?{x:p.point.x,y:p.point.y,p:snap(p,pr),l:chart.timeScale().coordinateToLogical(p.point.x)}:null});
+ chart.subscribeCrosshairMove(p=>{tip(p);const pr=p.point?cs.coordinateToPrice(p.point.y):null;hov=p.point&&pr!=null?{x:p.point.x,y:p.point.y,p:snap(p,pr),raw:pr,time:p.time,pt:p,l:chart.timeScale().coordinateToLogical(p.point.x)}:null});
  chart.subscribeClick(p=>{if(!tool||!p.point)return;const r0=cs.coordinateToPrice(p.point.y);if(r0==null)return;const pr=snap(p,r0);
   if(tool==='level'){(cfg.lv[sel]=cfg.lv[sel]||[]).push(pr);save();lines();setTool(null)}else if(tool==='alert'){addAl(sel,pr);setTool(null)}else if(tool==='ray'){const t=tOf(p);if(t==null)return;(cfg.rays[sel]=cfg.rays[sel]||[]).push({t:t+off(),p:pr});save();lines();setTool(null)}})}
 const KC=new Map();let kSub='',xtra=null,kAbort=null;
@@ -386,7 +388,7 @@ async function pick(s){if(s!==sel){denLines.forEach(l=>{try{cs.removePriceLine(l
 function tfBtns(){$('tf').innerHTML=TFS.map((t,i)=>`<button class="${t===tf?'on':''}" data-t="${t}" title="Клавиша ${i+1}">${t}</button>`).join('')}
 function step(n){const i=vis.indexOf(sel);if(vis.length)pick(vis[(i+n+vis.length)%vis.length])}
 const chip=(a,t,on)=>`<button class="chip ${on?'on':''}" ${a}>${t}</button>`,R=(a,l,cur)=>'<div class="row">'+l.map(x=>chip(`data-${a}="${x[0]}"`,x[1],String(x[0])===String(cur))).join('')+'</div>',N=(a,l,cur)=>R(a,l.map(n=>[n,n]),cur);
-const kn=c=>c.replace('Shift+','Shift + ').replace('Key','').replace('Digit','').replace('Space','Пробел');
+const kn=c=>c==='Shift'?'Shift (только)':c.replace('Shift+','Shift + ').replace('Key','').replace('Digit','').replace('Space','Пробел');
 function cfgUI(){
  const G=[['Общее',[['main','⚙','Основное'],['look','◐','Оформление'],['keys','⌨','Горячие клавиши']]],['График',[['head','▭','Шапка графика'],['grid','#','Сетка и перекрестие'],['tools','✎','Инструменты'],['oi','◔','Открытый интерес'],['mgrid','⊞','Мульти-график'],['den','≣','Плотности стакана']]],['Список монет',[['cols','☰','Колонки'],['filt','⚲','Фильтры']]],['Сигналы',[['scan','⚡','Сканер импульсов'],['alert','♪','Звук и алерты'],['lq','◌','Ликвидации'],['tg','➤','Telegram']]],['Торговля',[['term','⇄','Терминал'],['trades','✓','Мои сделки']]]];
  if(sec==='list')sec='cols';
@@ -403,14 +405,16 @@ function cfgUI(){
   +sh('Текст')+ro('Шрифт','',sg('ff',Object.keys(FF).map(k=>[k,FF[k][0]]),cfg.ff))+ro('Размер шрифта','Список монет и меню.',sg('fs',[11,12,13,14,15,16].map(n=>[n,n]),cfg.fs))
   +sh('Панель')+ro('Ширина списка','Также можно тянуть мышью за границу списка.',sg('sw',[380,440,520,600,700].map(n=>[n,n]),cfg.sw))
   +sh('Свои цвета')+rw('Цвета','Любой цвет можно поменять поверх выбранной темы.',`<div class="cg">${Object.keys(CN).map(k=>`<label><input type="color" data-col="${k}" value="${cfg.col[k]}"> ${CN[k]}</label>`).join('')}</div><button class="btn" data-reset="1">Сбросить цвета</button>`),
- keys:sh('Можно переназначить')+Object.keys(HKN).map(k=>ro(HKN[k],'',`<button class="btn kb" data-hk="${k}">${bind===k?'нажмите клавишу…':kn(cfg.hk[k])}</button>`)).join('')
+ keys:inf('Нажмите на клавишу справа, затем новое сочетание. Чтобы назначить просто Shift, нажмите и отпустите Shift.')+sh('Можно переназначить')+Object.keys(HKN).map(k=>ro(HKN[k],k==='ruler'?'Держите и ведите курсор от нужной точки.':k==='level'||k==='ray'?'Ставится сразу в точку под курсором.':'',`<button class="btn kb" data-hk="${k}">${bind===k?'нажмите клавишу…':kn(cfg.hk[k])}</button>`)).join('')
   +sh('Постоянные')+ro('Таймфрейм','1м, 3м, 5м, 15м, 30м, 1ч, 4ч, 1д','<kbd>1</kbd>–<kbd>8</kbd>')+ro('Мульти-график','','<kbd>Shift</kbd>+<kbd>G</kbd>')+ro('Поиск монеты','','любая буква')+ro('Открыть найденную / сбросить','','<kbd>Enter</kbd> <kbd>Esc</kbd>'),
  head:sh('Плашки')+rw('Значения над графиком','Показываются рядом с названием монеты.',`<div class="row">${Object.keys(HN).map(k=>chip(`data-h="${k}"`,HN[k],cfg.hb.includes(k))).join('')}</div>`),
  grid:sh('Сетка')+ro('Вертикальные линии','',sw('data-gv="1"',cfg.gv))+ro('Горизонтальные линии','',sw('data-gh="1"',cfg.gh))+ro('Стиль','',sg('gs',[[0,'Сплошная'],[1,'Точки'],[2,'Пунктир']],cfg.gs))
   +sh('Перекрестие')+ro('Линия','Цвет меняется в «Оформление».',sg('xs',[[0,'Сплошное'],[2,'Штрих']],cfg.xs))
   +sh('Шрифт')+ro('Размер шрифта на графике','',sg('cfs',[10,11,12,13,14,16].map(n=>[n,n]),cfg.cfs)),
- tools:sh('Магнит')+ro('Притяжение к свечам','Точки линейки, уровней и лучей прилипают к ценам свечи.',sg('mag',[['off','Выкл'],['weak','Слабый'],['strong','Сильный']],cfg.mag))
-  +sh('Как пользоваться')+ro('Линейка',`Удерживайте ${kn(cfg.hk.ruler)} и ведите курсор.`,'')+ro('Уровень, луч, алерт','Кнопка на панели слева, затем клик по графику.','')+ro('Удаление','Правая кнопка мыши рядом с линией или кнопка 🗑.',''),
+ tools:sh('Магнит')+ro('Притяжение к свечам','Точки линейки, уровней и лучей прилипают к ценам свечи.',sg('mag',[['off','Выкл'],['weak','Слабый'],['strong','Сильный']],cfg.mag))+ro('Сильный магнит для луча','Луч всегда прилипает к ближайшему хаю, лою, открытию или закрытию свечи.',sw('data-raymag="1"',cfg.rayMag))
+  +sh('Линейка')+ro('Включение линейки','',sg('rulk',[['Shift','Только Shift'],['Shift+KeyR','Shift + R']],cfg.hk.ruler==='Shift'?'Shift':cfg.hk.ruler==='Shift+KeyR'?'Shift+KeyR':''))
+  +sh('Горячие клавиши рисунков')+[['ruler','Линейка'],['level','Уровень'],['ray','Горизонтальный луч'],['altool','Алерт (кликом)'],['clr','Очистить'],['mag','Магнит'],['full','Весь экран']].map(x=>ro(x[1],'',`<kbd>${kn(cfg.hk[x[0]])}</kbd>`)).join('')+ro('Поменять клавиши','Раздел «Горячие клавиши».','')
+  +sh('Как пользоваться')+ro('Линейка',`Удерживайте ${kn(cfg.hk.ruler)} и ведите курсор.`,'')+ro('Уровень, луч, алерт','Клавишей ставятся сразу под курсором, или кнопкой на панели слева и кликом по графику.','')+ro('Удаление','Правая кнопка мыши рядом с линией или кнопка 🗑.',''),
  oi:sh('Показ')+ro('Открытый интерес','Под графиком, в монетах.',sw('data-oi="1"',cfg.oi))+ro('Мульти-ОИ','Отдельный график по каждой бирже.',sw('data-moi="1"',cfg.moi))+ro('Вид','',sg('ost',[['line','Линия'],['candle','Свечи']],cfg.ost))
   +rw('Биржи','Где монеты нет, график скрывается сам. История есть у Binance, Bybit, OKX и Gate, у остальных копится с открытия страницы.',`<div class="row">${Object.keys(EXS).map(k=>chip(`data-ex="${k}"`,EXS[k],cfg.ex.includes(k))).join('')}${chip('data-ex="all"','Все',0)}</div>`)
   +sh('Размеры')+ro('Высота панели','Можно тянуть полоску над панелью.',sg('oh',[[25,'25%'],[34,'35%'],[45,'45%'],[60,'60%']],cfg.oh))+ro('Графиков в ряд','',sg('oc',[[0,'Авто'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],cfg.oc))+ro('Шрифт на ОИ','',sg('ofs',[10,11,12,13,14,16].map(n=>[n,n]),cfg.ofs)),
@@ -479,6 +483,7 @@ $('ct').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;
  else if(x.it)cfg.iToast=!cfg.iToast;else if(x.ih)cfg.iHl=!cfg.iHl;else if(x.is)cfg.iSnd=!cfg.iSnd;else if(x.at)cfg.aToast=!cfg.aToast;else if(x.as2)cfg.aSnd=!cfg.aSnd;
  else if(x.iy||x.ay){const k=x.iy?'iSys':'aSys';if(!cfg[k]&&'Notification'in window&&Notification.permission!=='granted'){Notification.requestPermission().then(pm=>{if(pm==='granted'){cfg[k]=true;save();sysN('mamkupiscreener','Уведомления включены')}else toast('Браузер запретил уведомления. Разрешите их в настройках сайта (значок замка в адресной строке).');cfgUI()});return}cfg[k]=!cfg[k]}
  else if(x.sctest){const d=D[sel];if(d){d.hot=0;fireImp(d,1,cfg.scP,Date.now())}return}
+ else if(x.raymag)cfg.rayMag=!cfg.rayMag;else if(x.rulk)cfg.hk.ruler=x.rulk;
  else if(x.snd)cfg.snd=!cfg.snd;else if(x.tick)cfg.tick=!cfg.tick;else if(x.test){beep(2);return}
  else if(x.hk){bind=x.hk;cfgUI();return}
  else if(x.al){if(x.al==='add'){let s=$('as').value.trim().toUpperCase();if(!s.endsWith('USDT'))s+='USDT';const p=+$('ap').value;if(!D[s]||!p)return toast('Укажите существующую монету и цену');addAl(s,p)}else{cfg.al.splice(+x.al,1);lines()}}
@@ -522,20 +527,31 @@ function volUI(){['c','s'].forEach(k=>{$('mv'+k).value=cfg['mv'+k];$('rv'+k).val
 ['c','s'].forEach(k=>{const kk='mv'+k;$('rv'+k).max=VST.length-1;$('rv'+k).oninput=()=>{cfg[kk]=VST[+$('rv'+k).value];$('mv'+k).value=cfg[kk];save();dirty=1};
  $('mv'+k).oninput=()=>{cfg[kk]=parseFloat(String($('mv'+k).value).replace(',','.'))||0;$('rv'+k).value=near(cfg[kk]);save();dirty=1}});volUI();
 $('q').onkeydown=e=>{if(e.key==='Enter'&&vis[0]){pick(vis[0]);e.target.blur()}};
-const kc=e=>(e.shiftKey?'Shift+':'')+e.code;
+const kc=e=>(e.shiftKey?'Shift+':'')+e.code;let bindSh=false,shT=null;
+function placeRay(){if(!hov)return toast('Наведите курсор на график');const t=hov.time||tOf(hov.pt);if(t==null)return;const pr=snapM(hov.time,hov.y,hov.raw,magFor('ray'));(cfg.rays[sel]=cfg.rays[sel]||[]).push({t:t+off(),p:pr});save();lines()}
 document.addEventListener('keydown',e=>{
- if(bind){e.preventDefault();if(e.code==='Escape')bind=null;else if(!/^Shift/.test(e.code)){cfg.hk[bind]=kc(e);bind=null;save()}else return;cfgUI();return}
+ if(bind){e.preventDefault();if(e.code==='Escape'){bind=null;bindSh=false}else if(/^Shift/.test(e.code)){bindSh=true;return}else{bindSh=false;cfg.hk[bind]=kc(e);bind=null;save()}cfgUI();return}
+ if(/^Shift/.test(e.code)){if(!e.repeat&&cfg.hk.ruler==='Shift'&&$('cfg').hidden){clearTimeout(shT);shT=setTimeout(()=>{if(hov)rl={l:hov.l,p:hov.p}},140)}return}
+ clearTimeout(shT);if(cfg.hk.ruler==='Shift')rl=null;
  if(e.key==='Escape'){closeCfg();tool=null;pend=null;syncBtns();$('q').blur();$('q').value='';q='';dirty=1;return}
  const a=document.activeElement,typing=a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/checkbox|color|range/.test(a.type)));
  if(typing||!$('cfg').hidden||e.ctrlKey||e.metaKey||e.altKey)return;const c=kc(e);
  if(c===cfg.hk.next){e.preventDefault();step(1)}else if(c===cfg.hk.prev){e.preventDefault();step(-1)}
  else if(c===cfg.hk.cfg){e.preventDefault();openCfg()}
  else if(c===cfg.hk.alert){e.preventDefault();if(hov)addAl(sel,hov.p);else toast('Наведите курсор на график и нажмите клавишу ещё раз')}
+ else if(c===cfg.hk.level){e.preventDefault();if(hov){(cfg.lv[sel]=cfg.lv[sel]||[]).push(snapM(hov.time,hov.y,hov.raw,cfg.mag));save();lines()}else toast('Наведите курсор на график')}
+ else if(c===cfg.hk.ray){e.preventDefault();placeRay()}
+ else if(c===cfg.hk.altool){e.preventDefault();setTool('alert')}
+ else if(c===cfg.hk.clr){e.preventDefault();$('tools').querySelector('[data-tl="clr"]').click()}
+ else if(c===cfg.hk.mag){e.preventDefault();$('tools').querySelector('[data-tl="mag"]').click()}
+ else if(c===cfg.hk.full){e.preventDefault();$('tools').querySelector('[data-tl="fs"]').click()}
  else if(c===cfg.hk.ruler){e.preventDefault();if(!e.repeat){if(hov)rl={l:hov.l,p:hov.p};else toast('Наведите курсор на график')}}
  else if(!e.shiftKey&&/^(Digit|Numpad)[1-8]$/.test(e.code)){tf=TFS[+e.code.slice(-1)-1];tfBtns();pick(sel);if(cfg.mgOn)mgBuild()}
- else if(c==='Shift+KeyG'){e.preventDefault();cfg.mgOn=!cfg.mgOn;save();mgBuild(1)}
+ else if(c===cfg.hk.grid){e.preventDefault();cfg.mgOn=!cfg.mgOn;save();mgBuild(1)}
  else if(e.key.length===1&&/[\p{L}\p{N}]/u.test(e.key))$('q').focus()});
-addEventListener('pointerdown',()=>{try{ac&&ac.resume()}catch(e){}});addEventListener('beforeunload',save);addEventListener('keyup',e=>{if(rl&&e.code===cfg.hk.ruler.replace('Shift+',''))rl=null});addEventListener('blur',()=>rl=null);
+addEventListener('pointerdown',()=>{try{ac&&ac.resume()}catch(e){}});addEventListener('beforeunload',save);addEventListener('keyup',e=>{if(bind&&bindSh&&/^Shift/.test(e.code)){cfg.hk[bind]='Shift';bind=null;bindSh=false;save();cfgUI();return}
+ if(/^Shift/.test(e.code)){clearTimeout(shT);if(cfg.hk.ruler==='Shift')rl=null}
+ if(rl&&e.code===cfg.hk.ruler.replace('Shift+',''))rl=null});addEventListener('blur',()=>rl=null);
 (async()=>{try{applyTheme();mk();tfBtns();syncBtns();oiBuild(0);loadInfo();lqSync();impRender();$('bden').classList.toggle('on',cfg.denOn);
  const t=await j(F+'/fapi/v1/ticker/24hr');
  t.forEach(x=>upd({s:x.symbol,P:x.priceChangePercent,q:x.quoteVolume,n:x.count,c:x.lastPrice}));
