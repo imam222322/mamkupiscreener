@@ -579,10 +579,13 @@ function findDenP(bk,price,mn,mu){const lv=[...bk.bids.map(x=>[+x[0],+x[1],1]),.
 function findDen(bk,price){const lv=[...bk.bids.map(x=>[+x[0],+x[1],1]),...bk.asks.map(x=>[+x[0],+x[1],-1])].map(x=>({p:x[0],usd:x[0]*x[1],side:x[2],dist:Math.abs(x[0]/price-1)*100}));
  if(!lv.length)return [];const s=lv.map(x=>x.usd).sort((x,y)=>x-y),med=s[Math.floor(s.length/2)]||1;
  return lv.filter(x=>x.usd>=cfg.denMin&&x.usd>=cfg.denMult*med).sort((x,y)=>y.usd-x.usd)}
+const DAG=(()=>{try{return JSON.parse(localStorage.getItem('dage')||'{}')}catch(e){return {}}})();let dagT=0;
+function dagGet(s,key,now){const k=s+'|'+key,v=DAG[k];let t0;if(v&&now-v[1]<180000)t0=v[0];else t0=now;DAG[k]=[t0,now];if(now-dagT>30000){dagT=now;for(const q in DAG)if(now-DAG[q][1]>180000)delete DAG[q];try{localStorage.setItem('dage',JSON.stringify(DAG))}catch(e){}}return t0}
+addEventListener('pagehide',()=>{try{localStorage.setItem('dage',JSON.stringify(DAG))}catch(e){}});
 async function denMain(){if(cfg.denOn&&!denBusy&&D[sel]){denBusy=1;const s=sel;try{const bk=await j(`${F}/fapi/v1/depth?symbol=${s}&limit=1000`);if(s===sel){
   const a=findDen(bk,D[s].p);denLines.forEach(l=>{try{cs.removePriceLine(l)}catch(e){}});denLines=[];
   const a2=a.filter(x=>x.dist<=cfg.denR),top=[...a2.filter(x=>x.side>0).slice(0,cfg.denK),...a2.filter(x=>x.side<0).slice(0,cfg.denK)],mx=Math.max(...top.map(x=>x.usd),1);
-  {const now=Date.now(),old=D[s].dAge||{},na=Object.assign({},old);top.forEach(x=>{const k=x.side+':'+x.p;if(!na[k])na[k]=now;x.t0=na[k]});D[s].dAge=na}denOv=cfg.denSt==='axis'?[]:top.map(x=>Object.assign({mx},x));top.forEach(x=>{const c=(x.side>0?cfg.col.cu:cfg.col.cdn);denLines.push(cs.createPriceLine({price:x.p,color:c,lineVisible:false,axisLabelVisible:true,title:cfg.denSt==='axis'&&cfg.denLbl?'$'+fm(x.usd):''}))});
+  {const now=Date.now(),old=D[s].dAge||{},na=Object.assign({},old);top.forEach(x=>{const k=x.side+':'+x.p;na[k]=Math.min(na[k]||now,dagGet(s,k,now));x.t0=na[k]});D[s].dAge=na}denOv=cfg.denSt==='axis'?[]:top.map(x=>Object.assign({mx},x));top.forEach(x=>{const c=(x.side>0?cfg.col.cu:cfg.col.cdn);denLines.push(cs.createPriceLine({price:x.p,color:c,lineVisible:false,axisLabelVisible:true,title:cfg.denSt==='axis'&&cfg.denLbl?'$'+fm(x.usd):''}))});
   const nb=a.filter(x=>x.dist<=cfg.denDist)[0];D[s].den=nb?{side:nb.side,usd:nb.usd,dist:nb.dist}:null;dirty=1}}catch(e){}denBusy=0}
  else if(!cfg.denOn&&denLines.length){denLines.forEach(l=>{try{cs.removePriceLine(l)}catch(e){}});denLines=[];denOv=[]}}
 let denOv=[];
@@ -591,7 +594,7 @@ async function denLoop(){const need=cfg.denList||cfg.cols.includes('den')||cfg.d
  const HV=cfg.denNoHv?hvList():new Set();Object.values(D).forEach(d=>{if(HV.has(d.s)&&(d.den||d.dens)){d.den=null;d.dens=null;dirty=1}});const L0=Object.values(D).filter(d=>okS(d)&&!HV.has(d.s)).sort((a,b)=>b.vol-a.vol).slice(0,N);
  for(const d of L0){try{const bk=await j(`${F}/fapi/v1/depth?symbol=${d.s}&limit=500`);if(!d.p)continue;
   const all=findDenP(bk,d.p,Math.min(cfg.denMin,cfg.dmMin,...(cfg.dw||[]).map(w=>w.min)),Math.min(cfg.denMult,cfg.dmMult,...(cfg.dw||[]).map(w=>w.mult))).filter(x=>x.dist<=10),now=Date.now(),old=d.dAge||{},na={};
-  all.forEach(x=>{const key=x.side+':'+x.p;na[key]=old[key]||now;x.t0=na[key]});d.dAge=na;d.dens=all;d.dScan=now;
+  all.forEach(x=>{const key=x.side+':'+x.p;na[key]=Math.min(old[key]||now,dagGet(d.s,key,now));x.t0=na[key]});d.dAge=na;d.dens=all;d.dScan=now;
   const nb=all.filter(x=>x.usd>=cfg.denMin&&x.k>=cfg.denMult&&x.dist<=cfg.denDist)[0];d.den=nb?{side:nb.side,usd:nb.usd,dist:nb.dist}:null;
   if(cfg.dmAl)dmCheck(d);dirty=1;dmDirty=1}catch(e){}await sleep(gap)}}
  setTimeout(denLoop,need?1500:3000)}
