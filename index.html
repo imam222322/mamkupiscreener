@@ -318,10 +318,10 @@ body{background:radial-gradient(900px 500px at 15% -10%,color-mix(in srgb,var(--
 <div id="lgmsg"></div><div class="lgfeat">Импульсы · Плотности · ОИ · Мульти‑ТФ</div><div id="tgw" hidden></div></div></div>
 <div id="cfg" hidden><div class="mw"><nav id="nv"></nav><section id="ct"></section><button id="cx" title="Закрыть">✕</button></div></div>
 <script>
-(()=>{const of=window.fetch.bind(window);let banU=+(localStorage.getItem('bnban')||0);window.bnBan=()=>Math.max(0,banU-Date.now());
+(()=>{const of=window.fetch.bind(window);let banU=+(localStorage.getItem('bnban')||0);window.bnBan=()=>Math.max(0,banU-Date.now());let uw=0,uwT=0;window.bnBusy=()=>Date.now()-uwT<60000&&uw>1500;
  window.fetch=async(u,o)=>{const s=typeof u==='string'?u:(u&&u.url)||'';const bn=s.includes('fapi.binance.com')||s.includes('api.binance.com');
   if(bn&&Date.now()<banU)throw new Error('Binance временно ограничил запросы — подождите '+Math.ceil((banU-Date.now())/1000)+' с');
-  const r=await of(u,o);if(bn&&(r.status===429||r.status===418)){const ra=+(r.headers.get('retry-after')||0);banU=Date.now()+Math.max(ra*1000,r.status===418?300000:60000);try{localStorage.setItem('bnban',banU)}catch(e){}try{toast(r.status===418?'Binance временно заблокировал запросы с вашего IP (слишком много запросов). Скринер подождёт и продолжит сам.':'Binance просит снизить частоту запросов — скринер притормозит на минуту')}catch(e){}}return r}})();
+  const r=await of(u,o);if(bn){const w=+(r.headers.get('x-mbx-used-weight-1m')||0);if(w){uw=w;uwT=Date.now()}}if(bn&&(r.status===429||r.status===418)){const ra=+(r.headers.get('retry-after')||0);banU=Date.now()+Math.max(ra*1000,r.status===418?300000:60000);try{localStorage.setItem('bnban',banU)}catch(e){}try{toast(r.status===418?'Binance временно заблокировал запросы с вашего IP (слишком много запросов). Скринер подождёт и продолжит сам.':'Binance просит снизить частоту запросов — скринер притормозит на минуту')}catch(e){}}return r}})();
 const F='https://fapi.binance.com',W='wss://fstream.binance.com/market',TFS=['1m','3m','5m','15m','30m','1h','4h','1d'];
 const TSEC={'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'4h':14400,'1d':86400};
 const NAMES={ch15:'Изм 15м',ch1h:'Изм 1ч',ch:'Изм 24ч',natr:'NATR 5м/14',v5:'Объём 5м',v1h:'Объём 1ч',vol:'Объём 24ч',n:'Сделки 24ч',fr:'Фандинг',oi:'ОИ 24ч',cor:'Корр. BTC',den:'Плотность',tps:'Скорость ленты',spr:'Спред'};
@@ -592,7 +592,7 @@ let denOv=[];
 let dmAlerted={};
 async function denLoop(){const need=cfg.denList||cfg.cols.includes('den')||cfg.dmOn2||cfg.dmAl;if(need){const N=cfg.dmOn2||cfg.dmAl?cfg.dmN:80,gap=N>100?450:N>60?600:700;
  const HV=cfg.denNoHv?hvList():new Set();Object.values(D).forEach(d=>{if(HV.has(d.s)&&(d.den||d.dens)){d.den=null;d.dens=null;dirty=1}});const L0=Object.values(D).filter(d=>okS(d)&&!HV.has(d.s)).sort((a,b)=>b.vol-a.vol).slice(0,N);
- for(const d of L0){try{const bk=await j(`${F}/fapi/v1/depth?symbol=${d.s}&limit=500`);if(!d.p)continue;
+ for(const d of L0){while((window.bnBan&&bnBan())||(window.bnBusy&&bnBusy()))await sleep(5000);try{const bk=await j(`${F}/fapi/v1/depth?symbol=${d.s}&limit=500`);if(!d.p)continue;
   const all=findDenP(bk,d.p,Math.min(cfg.denMin,cfg.dmMin,...(cfg.dw||[]).map(w=>w.min)),Math.min(cfg.denMult,cfg.dmMult,...(cfg.dw||[]).map(w=>w.mult))).filter(x=>x.dist<=10),now=Date.now(),old=d.dAge||{},na={};
   all.forEach(x=>{const key=x.side+':'+x.p;na[key]=Math.min(old[key]||now,dagGet(d.s,key,now));x.t0=na[key]});d.dAge=na;d.dens=all;d.dScan=now;
   const nb=all.filter(x=>x.usd>=cfg.denMin&&x.k>=cfg.denMult&&x.dist<=cfg.denDist)[0];d.den=nb?{side:nb.side,usd:nb.usd,dist:nb.dist}:null;
@@ -685,7 +685,7 @@ function mgBuild(force){const G=$('mg'),on=cfg.mgOn;['chart','hs','oip','tools',
   const se=ch.addCandlestickSeries({upColor:c0.cu,downColor:c0.cdn,wickUpColor:c0.cu,wickDownColor:c0.cdn,borderVisible:false}),c={s:i.s,tf:i.t,el,ch,se,t:el.querySelector('.mt')};mgCh.push(c);mgTitle(c);mgLoad(c)});
  mgSub(it)}
 const top60=()=>Object.values(D).sort((a,b)=>b.vol-a.vol).slice(0,60);
-async function natrLoop(){const L0=Object.values(D).filter(d=>typeof okS==='function'?okS(d):true).sort((a,b)=>b.vol-a.vol).slice(0,200);try{btcK=await j(`${F}/fapi/v1/klines?symbol=BTCUSDT&interval=5m&limit=49`)}catch(e){}for(const d of L0){try{const K=await j(`${F}/fapi/v1/klines?symbol=${d.s}&interval=5m&limit=49`),k=K.slice(-15);d.cor=corr(K);let s=0;
+async function natrLoop(){const L0=Object.values(D).filter(d=>typeof okS==='function'?okS(d):true).sort((a,b)=>b.vol-a.vol).slice(0,200);try{btcK=await j(`${F}/fapi/v1/klines?symbol=BTCUSDT&interval=5m&limit=49`)}catch(e){}for(const d of L0){while((window.bnBan&&bnBan())||(window.bnBusy&&bnBusy()))await sleep(5000);try{const K=await j(`${F}/fapi/v1/klines?symbol=${d.s}&interval=5m&limit=49`),k=K.slice(-15);d.cor=corr(K);let s=0;
   for(let i=1;i<k.length;i++){const h=+k[i][2],l=+k[i][3],pc=+k[i-1][4];s+=Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc))}
   const L=k.length-1,c=+k[L][4],qv=(a,b)=>k.slice(a,b).reduce((z,x)=>z+ +x[7],0);
   d.natr=s/L/c*100;d.ch15=(c/+k[L-3][4]-1)*100;d.ch1h=(c/+k[L-12][4]-1)*100;d.v5=+k[L][7];d.v1h=qv(L-11,L+1);d.vavg=qv(0,L)/L;dirty=1}catch(e){}await sleep(150)}setTimeout(natrLoop,5000)}
@@ -1145,7 +1145,7 @@ function getK(s,t){const key=s+t;if(INF[key])return INF[key];
   KC.delete(key);KC.set(key,{k,at:Date.now()});if(KC.size>250)KC.delete(KC.keys().next().value);return k}).finally(()=>{delete INF[key]});return pr}
 const WQ=[];let wBusy=0;
 function warm(list,front,maxAge){list.forEach(([s,t])=>{if(!s)return;const c=KC.get(s+t);if(c&&Date.now()-c.at<(maxAge||60000))return;if(WQ.some(x=>x[0]===s&&x[1]===t))return;front?WQ.unshift([s,t]):WQ.push([s,t])});if(WQ.length>80)WQ.length=80;wRun()}
-async function wRun(){if(wBusy)return;wBusy=1;while(WQ.length){if(document.hidden||(window.bnBan&&bnBan()))break;const [s,t]=WQ.shift();try{await getK(s,t)}catch(e){}await new Promise(r=>setTimeout(r,90))}wBusy=0}
+async function wRun(){if(wBusy)return;wBusy=1;while(WQ.length){if(document.hidden||(window.bnBan&&bnBan())||(window.bnBusy&&bnBusy()))break;const [s,t]=WQ.shift();try{await getK(s,t)}catch(e){}await new Promise(r=>setTimeout(r,90))}wBusy=0}
 const kEnd={};let kMoreBusy=0;
 async function kMore(){const s=sel,t=tf,key=s+t,c=KC.get(key);if(kMoreBusy||!c||!c.k.length||kEnd[key]||c.k.length>=30000)return;kMoreBusy=1;
  try{const first=c.k[0][0],r=await fetch(`${F}/fapi/v1/klines?symbol=${s}&interval=${t}&endTime=${first-1}&limit=1500`);if(!r.ok)throw 0;const raw=await r.json();
