@@ -2,9 +2,37 @@
   "manifest_version": 3,
   "name": "mamkupiscreener — Reels и TikTok",
   "description": "Разрешает показывать Instagram Reels и TikTok внутри скринера mamkupiscreener. Работает только на сайте скринера.",
-  "version": "1.0",
-  "permissions": ["declarativeNetRequest"],
-  "host_permissions": ["https://*.instagram.com/*", "https://*.tiktok.com/*", "https://imam222322.github.io/*"],
-  "declarative_net_request": { "rule_resources": [{ "id": "frames", "enabled": true, "path": "rules.json" }] },
-  "content_scripts": [{ "matches": ["https://imam222322.github.io/mamkupiscreener/*"], "js": ["mark.js"], "run_at": "document_start" }]
+  "version": "1.1",
+  "permissions": [
+    "declarativeNetRequest",
+    "contentSettings"
+  ],
+  "host_permissions": [
+    "https://*.instagram.com/*",
+    "https://*.tiktok.com/*",
+    "https://imam222322.github.io/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "frames",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://imam222322.github.io/mamkupiscreener/*"
+      ],
+      "js": [
+        "mark.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
 }
