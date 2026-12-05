@@ -130,8 +130,9 @@ const GS = (() => {
   };
 
   class Sim {
-    constructor(boss, wave, seed) {
-      const W = BOSSES[boss].waves[wave]; this.W = W; this.D = W.d; this.t = 0; this.rs = hash(seed >>> 0, boss * 100 + wave); this.ph = this.r() * 6.28;
+    constructor(boss, wave, seed, lives) {
+      lives = Math.max(0, Math.min(12, lives | 0)); let df = 1; for (let i = 0; i < lives; i++) df *= 1.5; this.df = df; this.sv = Math.sqrt(df); this.pt = 0; this.pk = 0;
+      const W = BOSSES[boss].waves[wave]; this.W = W; this.D = W.d; this.t = 0; this.rs = hash(seed >>> 0, boss * 100 + wave + lives * 1000); this.ph = this.r() * 6.28;
       this.box = { w: W.box[0], h: W.box[1], tw: W.box[0], th: W.box[1] }; this.hx = CX; this.hy = CY; this.vy = 0; this.blue = !!W.blue; this.grav = 1; this.gnd = 0; this.mvx = 0; this.mvy = 0; this.moved = 0;
       this.bs = []; this.dead = 0; this.jh = 0;
       if (this.blue) this.hy = CY + this.box.h / 2 - 8;
@@ -143,7 +144,7 @@ const GS = (() => {
       const now = this.t; this.rx = (this.rx || []).filter((q) => now - q[1] < 26);
       let x = 0; for (let k = 0; k < 8; k++) { x = this.bx0() + 4 + this.r() * (this.box.w - w - 8); if (!this.rx.some((q) => Math.abs(q[0] - x) < w + pad)) break; }
       this.rx.push([x, now]); return x; }
-    add(b) { if (this.bs.length < 160) this.bs.push(b); }
+    add(b) { b.vx *= this.sv; b.vy *= this.sv; b.ay *= this.df; b.hm *= this.df; if (this.bs.length < 200) this.bs.push(b); }
     wall(fromRight, gy, gh, vx, c) { const x = fromRight ? this.bx1() + 2 : this.bx0() - 14; this.add(B({ x, y: this.by0() - 4, w: 12, h: gy - this.by0() + 4, vx, c, gp: 1, gy, gh })); this.add(B({ x, y: gy + gh, w: 12, h: this.by1() - gy - gh + 4, vx, c })); }
     wall2(gx, gw, vy) { const y = this.by1() + 2; this.add(B({ x: this.bx0() - 4, y, w: gx - this.bx0() + 4, h: 12, vy, gp: 2, gx, gw })); this.add(B({ x: gx + gw, y, w: this.bx1() - gx - gw + 4, h: 12, vy })); }
     step(m) { // m: битовая маска 1 W, 2 A, 4 S, 8 D
@@ -159,13 +160,13 @@ const GS = (() => {
       if (this.hy > y1) { this.hy = y1; if (this.blue && this.grav > 0) { this.vy = 0; this.gnd = 1; this.jh = 0; } }
       if (this.hy < y0) { this.hy = y0; if (this.blue && this.grav < 0) { this.vy = 0; this.gnd = 1; this.jh = 0; } else if (this.blue) this.vy = 0; }
       this.mvx = this.hx - ox; this.mvy = this.hy - oy; this.moved = (this.mvx !== 0 || (!this.blue && this.mvy !== 0)) ? 1 : 0;
-      if (this.t >= 40) this.W.f(this, this.t - 40); // 2/3 секунды, чтобы осмотреться
+      if (this.t >= 40) { this.pt += this.sv; while (this.pk < this.pt) { this.W.f(this, this.pk); this.pk++; } } // 2/3 секунды, чтобы осмотреться; при возрождении атаки идут чаще
       const hx = this.hx, hy = this.hy, hr = 4, out = [];
       for (const q of this.bs) {
         if (q.k === 1) { q.x = this.bx0(); q.w = this.box.w; } else if (q.k === 2) { q.y = this.by0(); q.h = this.box.h; }
         if (q.d && q.wt > 16) { if (q.k === 1) q.y = hy - 9; else q.x = hx - 9; }
         if (q.wt > 0) { q.wt--; out.push(q); continue; }
-        if (q.hm) { const dx = hx - (q.x + q.w / 2), dy = hy - (q.y + q.h / 2), dd = Math.sqrt(dx * dx + dy * dy) || 1; q.vx += dx / dd * q.hm; q.vy += dy / dd * q.hm; const v = Math.sqrt(q.vx * q.vx + q.vy * q.vy), mx = 3.2; if (v > mx) { q.vx *= mx / v; q.vy *= mx / v; } }
+        if (q.hm) { const dx = hx - (q.x + q.w / 2), dy = hy - (q.y + q.h / 2), dd = Math.sqrt(dx * dx + dy * dy) || 1; q.vx += dx / dd * q.hm; q.vy += dy / dd * q.hm; const v = Math.sqrt(q.vx * q.vx + q.vy * q.vy), mx = 3.2 * this.sv; if (v > mx) { q.vx *= mx / v; q.vy *= mx / v; } }
         q.vx += q.ax; q.vy += q.ay; q.x += q.vx; q.y += q.vy; if (q.lt > 0) q.lt--;
         const hit = hx + hr > q.x && hx - hr < q.x + q.w && hy + hr > q.y && hy - hr < q.y + q.h;
         if (hit && (q.c === 4 ? this.moved : q.c === 5 ? !this.moved : 1)) this.dead = 1;
@@ -177,7 +178,7 @@ const GS = (() => {
   }
   // запись ввода: [маска,кол-во, маска,кол-во ...]
   function rle(a) { const o = []; for (const m of a) { if (o.length && o[o.length - 2] === m && o[o.length - 1] < 65535) o[o.length - 1]++; else o.push(m, 1); } return o; }
-  function verify(boss, wave, seed, rec) { const s = new Sim(boss, wave, seed); let n = 0; for (let i = 0; i + 1 < rec.length; i += 2) { const m = rec[i] & 15, c = rec[i + 1]; for (let k = 0; k < c; k++) { if (s.t >= s.D) break; s.step(m); n++; if (s.dead) return { ok: false, t: s.t }; } } return { ok: s.t >= s.D && !s.dead, t: s.t }; }
+  function verify(boss, wave, seed, rec, lives) { const s = new Sim(boss, wave, seed, lives); let n = 0; for (let i = 0; i + 1 < rec.length; i += 2) { const m = rec[i] & 15, c = rec[i + 1]; for (let k = 0; k < c; k++) { if (s.t >= s.D) break; s.step(m); n++; if (s.dead) return { ok: false, t: s.t }; } } return { ok: s.t >= s.D && !s.dead, t: s.t }; }
   return { BOSSES, Sim, rle, verify, CX, CY, sn, cs };
 })();
 
@@ -276,7 +277,7 @@ document.getElementById('x').onclick=()=>exitGame();
 function exitGame(){MUS.stop();try{parent.postMessage({mk:'close'},'*')}catch(e){}if(parent===window)location.href='./'}
 
 // ===== состояние игры
-let ST='title',sel=1,lv=1,wave=0,sim=null,rec=[],acc=0,tState=0,seed=0,sig='',srvT=0,online=false,practice=false,bossHP=1,shake=0,flash=0,txt='',txtFull='',txtI=0,deadAt=0,best={},vq=[],vErr='',vBusy=false,winRes=null,frags=[],slashT=0;
+let lives=0,dSel=0,revBusy=false,ST='title',sel=1,lv=1,wave=0,sim=null,rec=[],acc=0,tState=0,seed=0,sig='',srvT=0,online=false,practice=false,bossHP=1,shake=0,flash=0,txt='',txtFull='',txtI=0,deadAt=0,best={},vq=[],vErr='',vBusy=false,winRes=null,frags=[],slashT=0;
 try{best=JSON.parse(localStorage.getItem('gbest')||'{}')}catch(e){}
 const unlocked=n=>n===1||GF.includes(LV[n-1].frame);
 function say(s){txtFull=s;txtI=0;txt=''}
@@ -287,15 +288,20 @@ function press(k){ac();const go=k==='Space'||k==='Enter'||k==='KeyZ';
  if(ST==='intro'&&go){if(now()-tState<.6)return;startFight();return}
  if(ST==='talk'&&go){if(txtI<txtFull.length){txtI=txtFull.length;txt=txtFull;return}beginWave();return}
  if(ST==='menu'&&go){ST='slash';slashT=now();sfx('slash');return}
- if(ST==='dead'&&go&&now()-deadAt>1){startFight();return}
+ if(ST==='dead'){if(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k)){dSel=1-dSel;sfx('sel');return}if(go&&now()-deadAt>1){if(dSel===0)revive();else startFight()}return}
  if(ST==='win'&&go&&now()-tState>2){ST='title';MUS.play('calm')}}
 const now=()=>performance.now()/1000;
-async function startFight(){wave=0;bossHP=LV[lv].lines.length;vq=[];vErr='';winRes=null;practice=!AUTH;online=false;ST='talk';say('* Подключаюсь к серверу...');MUS.play('calm');
+async function startFight(){wave=0;lives=0;bossHP=LV[lv].lines.length;vq=[];vErr='';winRes=null;practice=!AUTH;online=false;ST='talk';say('* Подключаюсь к серверу...');MUS.play('calm');
  if(AUTH){try{const r=await Promise.race([api('/game/start',{boss:lv}),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),6000))]);if(r&&r.ok){seed=r.seed>>>0;sig=r.sig;srvT=r.t;online=true}else{practice=true;vErr=(r&&r.error)||'сервер не ответил'}}catch(e){practice=true;vErr='сервер не ответил'}}
  if(!online)seed=(Math.random()*4294967296)>>>0;
  say(LV[lv].lines[0]+(practice?`\n  (тренировка — рамка не выдаётся${AUTH?': '+vErr:': войдите через Telegram в скринере'})`:''))}
-function beginWave(){sim=new GS.Sim(lv,wave,seed);rec=[];acc=0;ST='fight';tState=now();MUS.w=wave;MUS.play('fight');frags=[]}
+function beginWave(){sim=new GS.Sim(lv,wave,seed,lives);rec=[];acc=0;ST='fight';tState=now();MUS.w=wave;MUS.play('fight');frags=[]}
 // очередь проверки волн на сервере
+async function revive(){if(revBusy)return;revBusy=true;
+ if(online){let k=0;while((vBusy||vq.length)&&k++<150)await new Promise(r=>setTimeout(r,100));try{const r=await api('/game/revive',{boss:lv,seed});if(!r||!r.ok){vErr=(r&&r.error)||'сервер не ответил';online=false;practice=true}}catch(e){vErr='нет связи с сервером';online=false;practice=true}}
+ // ждём, пока сервер проверит уже пройденные волны, чтобы порядок не сбился
+ lives++;revBusy=false;ST='talk';say(`* Ты возвращаешься. Но рынок запомнил тебя.\n* Сложность ×${mulTxt(lives)} — до конца боя.`);MUS.play('calm');sfx('win')}
+const mulTxt=n=>{let d=1;for(let i=0;i<n;i++)d*=1.5;return d%1?d.toFixed(2).replace(/0$/,''):String(d)};
 async function vPump(){if(vBusy||!vq.length)return;vBusy=true;const j=vq[0];
  try{let r;let n=0;do{r=await api('/game/wave',{boss:lv,seed,sig,w:j.w,rec:j.rec});n++}while(r&&r.ok&&r.more&&n<20);
   if(!r||!r.ok){vErr=(r&&r.error)||'ошибка сервера';vq=[]}else{vq.shift();if(r.win){GF=r.gf||GF;saveGF();winRes={ok:true}}}}catch(e){vErr='нет связи с сервером';vq=[]}vBusy=false;if(vq.length)vPump()}
@@ -324,7 +330,7 @@ function drawBullets(s,t){const B=s.box,x0=GS.CX-B.w/2,y0=GS.CY-B.h/2,blink=Math
 function arena(w,h,col='#fff'){const x=GS.CX-w/2,y=GS.CY-h/2;g.strokeStyle=col;g.lineWidth=4;g.strokeRect(x-2,y-2,w+4,h+4)}
 function textBox(lines){arena(580,124);g.fillStyle='#fff';g.font=F(17);let y=GS.CY-62+34;for(const ln of lines.split('\n')){y=wrap(ln,GS.CX-266,y,530,25)+25}}
 function hud(){const L=LV[lv];g.font=F(15);g.fillStyle='#fff';g.fillText('MAMKUPI',30,436);g.fillText('LV '+lv,140,436);g.fillText('HP',205,436);const dead=ST==='dead';g.fillStyle=dead?'#ff2a3d':'#ffcc33';g.fillRect(232,423,24,16);g.fillStyle='#fff';g.fillText(dead?'0 / 1':'1 / 1',266,436);
- g.fillText('ВОЛНА '+Math.min(wave+1,L.lines.length)+'/'+L.lines.length,360,436);if(sim&&ST==='fight'){g.fillStyle='#888';g.fillText(Math.max(0,(sim.D-sim.t)/60).toFixed(1)+' с',520,436)}
+ g.fillText('ВОЛНА '+Math.min(wave+1,L.lines.length)+'/'+L.lines.length,350,436);if(lives){g.fillStyle='#ff2a3d';g.fillText('×'+mulTxt(lives),462,436);g.fillStyle='#fff'}if(sim&&ST==='fight'){g.fillStyle='#888';g.fillText(Math.max(0,(sim.D-sim.t)/60).toFixed(1)+' с',548,436)}
  const BT=['АТАКА','ДЕЙСТВ','ВЕЩИ','ПОЩАДА'];BT.forEach((s,i)=>{const x=22+i*152,on=ST==='menu'&&i===0;g.strokeStyle=on?'#ffcc33':'#ff8a1c';g.lineWidth=3;g.strokeRect(x,448,138,26);g.fillStyle=on?'#ffcc33':'#ff8a1c';g.font=F(14);g.fillText('* '+s,x+14,466);if(on)heart(x+120,461,'#ff2a3d',1.5)})}
 function drawBoss(t,a=1,y=12){const L=LV[lv];let sx=shake>0?(Math.random()-.5)*shake*12:0;const img=bossImg(L.spr,t,a);g.save();if(flash>0&&ST!=='title'){g.globalAlpha=.6+Math.sin(t*60)*.4}g.drawImage(img,240+sx,y,160,160);g.restore();
  const n=L.lines.length;g.fillStyle='#333';g.fillRect(250,y+166,140,8);g.fillStyle=L.col;g.fillRect(250,y+166,140*bossHP/n,8)}
@@ -342,7 +348,7 @@ function loop(){requestAnimationFrame(loop);const t=now();let dt=Math.min(.1,t-l
  // печать текста
  if(txtI<txtFull.length){const o=Math.floor(txtI);txtI+=dt*38;const n=Math.floor(txtI);if(n>o){txt=txtFull.slice(0,n);if(txt.slice(-1).trim())sfx('txt')}}
  if(ST==='fight'){acc+=dt;while(acc>=1/60&&ST==='fight'){acc-=1/60;const m=mask();rec.push(m);sim.step(m);
-   if(sim.dead){ST='dead';deadAt=now();MUS.stop();sfx('die');shake=1;const k=lv;best[k]=Math.max(best[k]||0,wave+sim.t/sim.D);localStorage.setItem('gbest',JSON.stringify(best));for(let i=0;i<6;i++)frags.push({x:sim.hx,y:sim.hy,vx:(Math.random()-.5)*4,vy:-Math.random()*4-1});break}
+   if(sim.dead){ST='dead';dSel=0;deadAt=now();MUS.stop();sfx('die');shake=1;const k=lv;best[k]=Math.max(best[k]||0,wave+sim.t/sim.D);localStorage.setItem('gbest',JSON.stringify(best));for(let i=0;i<6;i++)frags.push({x:sim.hx,y:sim.hy,vx:(Math.random()-.5)*4,vy:-Math.random()*4-1});break}
    if(sim.D-sim.t===240)MUS.riser(4);
    if(sim.t>=sim.D){if(online)vq.push({w:wave,rec:GS.rle(rec)}),vPump();ST='menu';MUS.play('calm');sfx('sel');break}}}
  if(ST==='slash'&&t-slashT>.7){bossHP--;shake=.8;flash=.5;sfx('hit');wave++;if(wave>=LV[lv].lines.length){ST='win';tState=now();MUS.stop();sfx('win');say(LV[lv].win);if(!online&&!practice)winRes={ok:false}}else{ST='talk';say(LV[lv].lines[wave])}}
@@ -351,7 +357,7 @@ function loop(){requestAnimationFrame(loop);const t=now();let dt=Math.min(.1,t-l
  if(ST==='title')return drawTitle(t);
  if(ST==='intro')return drawIntro(t);
  const L=LV[lv];
- if(ST==='win'){const fade=Math.max(0,1-(t-tState)/2.5);if(fade>0){g.globalAlpha=fade;drawBoss(t,1);g.globalAlpha=1}return drawWin(t)}
+ if(ST==='win'){if(lives===0&&practice===false&&t-tState>1.5&&t-tState<1.55)sfx('win');const fade=Math.max(0,1-(t-tState)/2.5);if(fade>0){g.globalAlpha=fade;drawBoss(t,1);g.globalAlpha=1}return drawWin(t)}
  drawBoss(t,ST==='fight'?1.5:1);
  if(ST==='talk'||ST==='menu'||ST==='slash'){textBox(ST==='talk'?txt:(ST==='menu'?'* '+L.name+' ждёт.\n* Пробел — атаковать.':'* ...'));
   if(ST==='slash'){const k=(t-slashT)/.7;g.strokeStyle='#ff2a3d';g.lineWidth=6;g.beginPath();g.moveTo(250+k*140,30);g.lineTo(390-k*140*0,30+k*150);g.stroke();if(k>.5){g.font=F(28);g.fillStyle='#ff2a3d';g.fillText('-1',360,60+k*20)}}
@@ -362,8 +368,9 @@ function loop(){requestAnimationFrame(loop);const t=now();let dt=Math.min(.1,t-l
  if(ST==='fight'||ST==='dead'){const col=s.blue?'#3fa9ff':'#ff2a3d';if(ST==='dead'){const k=t-deadAt;if(k<.4)heart(s.hx,s.hy,col);else{for(const f of frags){f.vy+=.15;f.x+=f.vx;f.y+=f.vy;g.fillStyle=col;g.fillRect(f.x,f.y,4,4)}}}else heart(s.hx,s.hy,col);
   if(s.blue&&ST==='fight'){g.fillStyle='#3fa9ff';g.font=F(12);g.fillText(s.grav>0?'▼ ГРАВИТАЦИЯ':'▲ ГРАВИТАЦИЯ',GS.CX-50,GS.CY+(s.box.h/2+18)*(s.grav>0?1:-1)+(s.grav>0?4:0))}}
  hud();if(online&&vErr){g.font=F(11);g.fillStyle='#ff8a1c';g.fillText('сервер: '+vErr,30,410)}
- if(ST==='dead'&&t-deadAt>.9){g.fillStyle='rgba(0,0,0,.78)';g.fillRect(0,0,640,416);centerText('ТЫ ЛИКВИДИРОВАН',150,34,'#ff2a3d');centerText(`Волна ${wave+1} из ${L.lines.length} · продержался ${(s.t/60).toFixed(1)} с`,196,15,'#ddd');
-  centerText('ПРОБЕЛ — заново с первой волны',250,16,'#fff');centerText('Esc — выбор уровня',278,13,'#888')}}
+ if(ST==='dead'&&t-deadAt>.9){g.fillStyle='rgba(0,0,0,.92)';g.fillRect(0,0,640,416);centerText('ТЫ ЛИКВИДИРОВАН',150,34,'#ff2a3d');centerText(`Волна ${wave+1} из ${L.lines.length} · продержался ${(s.t/60).toFixed(1)} с`,196,15,'#ddd');
+  const opts=[`♥ ВОЗРОДИТЬСЯ — сложность ×${mulTxt(lives+1)}`,'↺ НАЧАТЬ ЗАНОВО — сложность ×1'];opts.forEach((o,i)=>{const y=246+i*40,on=dSel===i;g.font=F(17);const w=g.measureText(o).width;g.strokeStyle=on?(i?'#fff':'#ff2a3d'):'#333';g.lineWidth=2;g.strokeRect(320-w/2-20,y-24,w+40,34);g.fillStyle=on?(i?'#fff':'#ff2a3d'):'#666';g.fillText(o,320-w/2,y);if(on)heart(320-w/2-34,y-7,'#ff2a3d')});
+  centerText(dSel===0?`Эта волна заново, и она и все следующие — в ${mulTxt(lives+1)} раза сложнее`:'С первой волны, обычная сложность',344,12,'#aaa');centerText('A / D — выбрать · ПРОБЕЛ — подтвердить · Esc — меню',372,12,'#666')}}
 function drawTitle(t){centerText('ПОСЛЕДНЯЯ СВЕЧА',70,36,'#fff');centerText('mamkupiscreener',96,13,'#777');
  [1,2,3].forEach((n,i)=>{const L=LV[n],y=150+i*82,on=sel===n,ok=unlocked(n),got=GF.includes(L.frame);g.strokeStyle=on?L.col:'#444';g.lineWidth=on?3:2;g.strokeRect(70,y-30,500,68);
   if(on)heart(92,y+4,'#ff2a3d');g.font=F(19);g.fillStyle=ok?'#fff':'#555';g.fillText(`УРОВЕНЬ ${n} · ${ok?L.name:'???'}`,112,y-2);
@@ -383,7 +390,7 @@ function drawIntro(t){const L=LV[lv],k=Math.min(1,(t-tState)/1.2);
  if(t-tState>1.2&&Math.floor(t*2)%2)centerText('ПРОБЕЛ — НАЧАТЬ БОЙ',462,16,'#ffcc33');else centerText('ПРОБЕЛ — НАЧАТЬ БОЙ',462,16,'#665')}
 function drawWin(t){const L=LV[lv];centerText(txt,90,18,'#fff');if(t-tState<1.5)return;
  frameIcon(L.frame,320,220,46,t);centerText(`РАМКА «${L.fname}»`,320,20,L.col);
- let msg,col='#ddd';if(practice)msg='Тренировка — рамка не выдаётся'+(AUTH?'':' (войдите через Telegram в скринере)'),col='#ff8a1c';else if(vErr)msg='Сервер не подтвердил бой: '+vErr,col='#ff2a3d';else if(winRes&&winRes.ok)msg='Твоя! Надень её: профиль → Рамки',col='#2ef08a';else msg='Сервер проверяет бой...';
+ let msg,col='#ddd';if(practice)msg='Тренировка — рамка не выдаётся'+(AUTH?'':' (войдите через Telegram в скринере)'),col='#ff8a1c';else if(vErr)msg='Сервер не подтвердил бой: '+vErr,col='#ff2a3d';else if(winRes&&winRes.ok)msg='Твоя! Надень её: профиль → Рамки'+(lives?` · возрождений: ${lives}`:' · без единой смерти!'),col='#2ef08a';else msg='Сервер проверяет бой...';
  centerText(msg,356,14,col);if(t-tState>2)centerText('ПРОБЕЛ — в меню',420,14,'#888')}
 document.fonts&&document.fonts.load(F(16)).finally(()=>{});
 MUS.lv=1;loop();
